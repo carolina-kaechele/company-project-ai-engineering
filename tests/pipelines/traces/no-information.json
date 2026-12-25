@@ -1,0 +1,41 @@
+{
+  "case": "no-information",
+  "backend": "offline",
+  "run_id": "6cccf2991c724475a5b65bd4da67c788",
+  "user_id": null,
+  "question": "¿Tenéis oficina en Tokio?",
+  "started_at": "2026-12-25T21:12:29.944888+00:00",
+  "status": "completed",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "duration_ms": 2.6,
+      "output": {
+        "question": "¿Tenéis oficina en Tokio?",
+        "context": [],
+        "answer": ""
+      }
+    },
+    {
+      "order": 2,
+      "node": "retrieve",
+      "duration_ms": 3.3,
+      "output": {
+        "context": []
+      }
+    },
+    {
+      "order": 3,
+      "node": "no_information",
+      "duration_ms": 1.0,
+      "output": {
+        "answer": "No tengo información sobre eso en la base de conocimiento de Nexova. Consúltalo con un account manager senior.",
+        "outcome": "no_information"
+      }
+    }
+  ],
+  "answer": "No tengo información sobre eso en la base de conocimiento de Nexova. Consúltalo con un account manager senior.",
+  "outcome": "no_information",
+  "finished_at": "2026-12-25T21:12:29.951968+00:00"
+}

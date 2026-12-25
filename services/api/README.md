@@ -39,6 +39,8 @@ uv run pytest            # o: .venv/Scripts/python -m pytest
 | ------ | ------------------------------- | --------------------------------------------------------------------------------- |
 | GET    | `/api/health`                   | Comprobación de estado                                                            |
 | POST   | `/knowledge/query`              | Asistente comercial RAG: `{question}` → `{answer}` generado por el modelo (requiere token) |
+| POST   | `/agent/query`                  | Agente de soporte (LangGraph): `{question}` → `{run_id, answer}` (requiere token) |
+| GET    | `/agent/runs/{run_id}`          | Trace de una corrida: nodos, orden y salida (quien la lanzó o un admin) |
 | POST   | `/api/incidents/analyze`        | Recibe un CSV (`multipart/form-data`, campo `file`) y devuelve el resumen en JSON |
 | GET    | `/api/incidents/results/export` | Descarga el último análisis como CSV                                              |
 | POST   | `/api/incidents`                | Crea una incidencia (siempre en `open`). 201                                      |
@@ -187,6 +189,10 @@ uv run --project services/api python -m data.process.rag         # setup(): inde
 uv run --project services/api python -m data.eval.recall_at_3    # Recall@3 y barrido de min_score
 uv run --project services/api python -m pytest tests/pipelines/test_rag.py
 ```
+
+## Agente de soporte (LangGraph)
+
+Grafo, decisiones y evals en [`docs/agent/support-agent.md`](../../docs/agent/support-agent.md). Los checkpoints y los traces se guardan en `services/api/data/`.
 
 ## Autenticación
 

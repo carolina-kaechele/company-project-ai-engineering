@@ -1,0 +1,33 @@
+{
+  "case": "empty-question",
+  "backend": "offline",
+  "run_id": "f89f7367d3144bc9b367dfc83fc7e296",
+  "user_id": null,
+  "question": "   ",
+  "started_at": "2026-12-25T21:12:29.952317+00:00",
+  "status": "completed",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "duration_ms": 2.2,
+      "output": {
+        "question": "",
+        "context": [],
+        "answer": ""
+      }
+    },
+    {
+      "order": 2,
+      "node": "reject_empty",
+      "duration_ms": 1.0,
+      "output": {
+        "answer": "No he recibido ninguna pregunta. Escríbela y te ayudo.",
+        "outcome": "empty_question"
+      }
+    }
+  ],
+  "answer": "No he recibido ninguna pregunta. Escríbela y te ayudo.",
+  "outcome": "empty_question",
+  "finished_at": "2026-12-25T21:12:29.955735+00:00"
+}

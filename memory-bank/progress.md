@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-04 · rama `feature/rag-knowledge-base`_
+_Última actualización: 2026-12-25 · rama `feature/langgraph-agent-base`_
 
 ## Hecho
 
@@ -93,6 +93,8 @@ _Última actualización: 2026-12-04 · rama `feature/rag-knowledge-base`_
   - Tests: `tests/pipelines/test_rag.py` (16), `services/api/tests/test_knowledge_api.py` (4) y `uis/backoffice/__tests__/knowledge.test.ts` (4).
   - Eval: `data/eval/test-queries.json` (13 preguntas del dominio + 4 fuera de dominio) y `data/eval/recall_at_3.py`.
   - Ejecución real (4 dic 2026, Qdrant embebido con `QDRANT_PATH`): 14 chunks, vectores de 1024 dimensiones, **Recall@3 = 100%** (13/13, todas en 1.ª posición). `min_score` = 0,35. Generación con `deepseek-v4-flash`, porque el gateway rechaza `glm-5.3-flash` aunque aparezca en la lista de modelos. Respuestas de ejemplo en `data/eval/rag-sample-answers.md`.
+
+- **Agente de soporte con LangGraph, parte 1, rama `feature/langgraph-agent-base` (desde `feature/rag-knowledge-base`, PR #32).** Diseño: `docs/agent/support-agent.md`. Grafo en `services/api/app/agent/`, `POST /agent/query`, checkpoints en SQLite, traces en JSON y 5 evals en `tests/pipelines/`. Pendiente: grabar los traces con el modelo real (`scripts/record_agent_traces.py --live`).
 
 ## En curso / próximos pasos
 
