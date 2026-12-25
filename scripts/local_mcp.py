@@ -27,7 +27,7 @@ ENV = {
 _key: dict = {}
 
 
-def register_server() -> None:
+def register_server(secret: str = SECRET) -> None:
     """El cliente OAuth del servidor MCP, con el secreto de aquí en vez de uno al azar, y siempre
     la misma clave de firma: el servidor MCP la guarda y no la vuelve a pedir en 30 segundos."""
     from app.database import oauth_clients_table, oauth_keys_table
@@ -40,7 +40,7 @@ def register_server() -> None:
         _key.update(oauth._signing_key())
     oauth.save_client(oauth.EXCHANGE_CLIENT, [], None)
     oauth_clients_table.update(
-        {"secret_hash": oauth._hash(SECRET)}, oauth.C.client_id == oauth.EXCHANGE_CLIENT
+        {"secret_hash": oauth._hash(secret)}, oauth.C.client_id == oauth.EXCHANGE_CLIENT
     )
 
 
