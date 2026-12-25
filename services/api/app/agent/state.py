@@ -19,6 +19,9 @@ class AgentState(TypedDict, total=False):
     ticket_query: dict
     inventory_query: dict
     rag_query: str
+    # Memoria (memory.py): lo que se propone recordar al acabar y lo que ya se recuerda
+    memory_proposal: dict | None
+    memories: list[dict]
     # Resultado de la última tool; su `status` elige entre responder y el fallback
     tool_result: dict
     # Payloads que devuelve retrieve() (documento, sección y texto)

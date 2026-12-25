@@ -65,6 +65,12 @@ export const ACTION_LABELS: Record<string, string> = {
   "internal_report.updated": "Modificó una nota interna",
   "internal_report.deleted": "Borró una nota interna",
   "rfp_ticket.created": "Registró una RFP",
+  "memory.approved": "Aprobó que el agente recuerde algo",
+  "memory.edited": "Aprobó, con cambios, que el agente recuerde algo",
+  "memory.rejected": "Rechazó una propuesta de memoria",
+  "memory.discarded": "Dejó sin contestar una propuesta de memoria",
+  "memory.blocked": "Intentó que el agente recuerde algo prohibido",
+  "memory.forgotten": "Hizo olvidar algo al agente",
   "agent.called_incidents": "Consultó tickets",
   "agent.called_inventory": "Consultó el inventario",
   "agent.refused": "Rechazó una inyección de instrucciones",
@@ -84,6 +90,8 @@ export const RESOURCE_LABELS: Record<string, string> = {
   asset: "Activo",
   internal_report: "Nota interna",
   rfp_ticket: "RFP",
+  agent_memory: "Memoria del agente",
+  memory_proposal: "Propuesta de memoria",
   agent_run: "Respuesta del agente",
 };
 

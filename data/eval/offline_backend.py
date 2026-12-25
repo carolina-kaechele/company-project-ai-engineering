@@ -7,9 +7,13 @@ data/process/rag.py. Lo que cambia es cómo se puntúa y cómo se redacta:
   pesadas por rareza (0 a 1);
 - respuesta = el texto literal de los dos primeros chunks y su línea "Fuente:".
 
+- memoria: solo propone recordar mensajes que empiezan por "En realidad", y solo entiende
+  "sí" o "no" al principio de la respuesta.
+
 Sirve para comprobar el flujo y el anclaje sin gastar tokens. No mide la calidad del
 modelo real: para eso está `scripts/record_agent_traces.py --live`.
 """
+import json
 import math
 import os
 import re
@@ -58,8 +62,25 @@ def _search(query: set[str], limit: int) -> list:
     return sorted(hits, key=lambda hit: hit.score, reverse=True)[:limit]
 
 
+def _memory(system: str, message: str) -> str | None:
+    """Las dos salidas estructuradas de la memoria del agente (services/api/app/agent/memory.py)."""
+    if '"dato"' in message and "edited_fact" in system:
+        answer = json.loads(message)["mensaje"].lower()
+        decision = "approve" if answer.startswith("sí") else "reject" if answer.startswith("no") else "unclear"
+        return json.dumps({"decision": decision, "confidence": 0.9, "edited_fact": None, "rest": ""})
+    if "memory_proposal" in system and message.startswith("En realidad "):
+        fact = message.removeprefix("En realidad ").split(", no en")[0]
+        return json.dumps({"sources": [], "memory_proposal": {
+            "kind": "escalation_procedure", "subject": fact.split(" se ")[0].replace(" ahora", ""),
+            "fact": fact[0].upper() + fact[1:], "reason": "Simulado sin red",
+        }})
+    return None
+
+
 def _generate(messages: list[dict]) -> str:
     """Los dos primeros bloques del CONTEXTO que ha armado build_prompt(), sin añadir nada."""
+    if (structured := _memory(messages[0]["content"], messages[-1]["content"])) is not None:
+        return structured
     if "CONTEXTO:\n" not in messages[-1]["content"]:
         # El planificador también usa este modelo; sin red deciden sus reglas
         raise ConnectionError("sin red: no hay modelo que elija las fuentes")

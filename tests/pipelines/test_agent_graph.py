@@ -54,7 +54,7 @@ def test_checkpoint_en_cada_transicion(calls):
     history = list(graph.get_state_history({"configurable": {"thread_id": trace["run_id"]}}))
     # Del más reciente al más antiguo: lo que tocaba ejecutar en cada checkpoint
     assert [snapshot.next for snapshot in reversed(history)] == [
-        ("__start__",), ("receive_question",), ("choose_sources",), ("retrieve",), ("generate",), (),
+        ("__start__",), ("receive_question",), ("choose_sources",), ("recall_memory",), ("retrieve",), ("generate",), (),
     ]
 
 

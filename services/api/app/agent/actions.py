@@ -38,6 +38,13 @@ def describe(node: str, output: dict, state: dict) -> tuple[str, str, bool] | No
     if node == "choose_sources":
         who = "el modelo" if output["decided_by"] == "model" else "las reglas"
         return "chose_sources", f"{', '.join(output['pending'])} (lo decide {who})", False
+    if node == "recall_memory" and output["memories"]:
+        ids = ", ".join(str(m["id"]) for m in output["memories"])
+        return "recalled_memory", f"memorias: {ids}", False
+    if node == "propose_memory":
+        return "proposed_memory", "pregunta a la persona si lo guarda", False
+    if node == "settle_memory":
+        return "settled_memory", "resultado en memory_proposal", False
     if node in ("query_incidents", "query_inventory"):
         result = output["tool_result"]
         return f"called_{result['tool']}", f"resultado: {result['status']}, {result['total']} filas", False

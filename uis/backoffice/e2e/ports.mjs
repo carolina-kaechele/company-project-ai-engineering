@@ -5,6 +5,8 @@ export const WEB_PORT = 3100;
 export const LINKEDIN_PORT = 8200;
 export const MCP_PORT = 8300;
 export const API_URL = `http://localhost:${API_PORT}`;
+export const MCP_URL = `http://localhost:${MCP_PORT}/mcp`;
+export const MCP_SECRET = "e2e-mcp-solo-para-tests";
 export const WEB_URL = `http://localhost:${WEB_PORT}`;
 
 // Sesión del usuario de test (la guarda auth.setup.ts; ignorada por git)

@@ -1,16 +1,16 @@
 {
   "case": "tool-ticket",
   "backend": "offline",
-  "run_id": "37d49e8c5e4c43fe86fb052cb37aa829",
+  "run_id": "df2523f7a53c4749be7944d8efa8ce12",
   "user_id": null,
   "question": "¿En qué estado está el ticket 82?",
-  "started_at": "2026-12-25T23:10:08.981431+00:00",
+  "started_at": "2026-12-25T23:47:35.024261+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 1.8,
+      "duration_ms": 2.4,
       "output": {
         "question": "¿En qué estado está el ticket 82?",
         "injection": null,
@@ -18,14 +18,17 @@
         "pending": [],
         "context": [],
         "answer": "",
-        "outcome": null
+        "outcome": null,
+        "memory_proposal": null,
+        "memories": []
       }
     },
     {
       "order": 2,
       "node": "choose_sources",
-      "duration_ms": 0.9,
+      "duration_ms": 1.3,
       "output": {
+        "memory_proposal": null,
         "pending": [
           "incidents"
         ],
@@ -41,8 +44,16 @@
     },
     {
       "order": 3,
+      "node": "recall_memory",
+      "duration_ms": 2.0,
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "order": 4,
       "node": "query_incidents",
-      "duration_ms": 196.5,
+      "duration_ms": 233.8,
       "output": {
         "pending": [],
         "tool_result": {
@@ -64,9 +75,9 @@
       }
     },
     {
-      "order": 4,
+      "order": 5,
       "node": "answer_from_tool",
-      "duration_ms": 5.2,
+      "duration_ms": 6.0,
       "output": {
         "answer": "Ticket NXV-000082: resuelto · categoría technical_failure · origen customer · Central — Sede Valencia · creado el 26/01/2024, actualizado el 26/01/2024.",
         "outcome": "answered"
@@ -75,5 +86,5 @@
   ],
   "answer": "Ticket NXV-000082: resuelto · categoría technical_failure · origen customer · Central — Sede Valencia · creado el 26/01/2024, actualizado el 26/01/2024.",
   "outcome": "answered",
-  "finished_at": "2026-12-25T23:10:09.186920+00:00"
+  "finished_at": "2026-12-25T23:47:35.271046+00:00"
 }

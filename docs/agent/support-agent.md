@@ -7,16 +7,18 @@ flowchart LR
   S((inicio)) --> RQ[receive_question]
   RQ -->|vacía| RE[reject_empty] --> F((fin))
   RQ -->|inyección| RI[refuse_injection] --> F
-  RQ -->|válida| CS[choose_sources]
-  CS -->|tickets| QI[query_incidents]
-  CS -->|stock| QV[query_inventory]
-  CS -->|documentos| R[retrieve]
+  RQ -->|propuesta sin contestar| SM[settle_memory] --> CS
+  RQ -->|válida| CS[choose_sources] --> RM[recall_memory]
+  RM -->|tickets| QI[query_incidents]
+  RM -->|stock| QV[query_inventory]
+  RM -->|documentos| R[retrieve]
   QI & QV -->|ok| AT[answer_from_tool]
   QI & QV -->|fallo, timeout o no existe| TF[tool_fallback]
   AT & TF -->|queda otra fuente| R
   AT & TF -->|no queda| F
   R -->|sin contexto| NI[no_information] --> F
   R -->|con contexto| G[generate] --> F
+  RM & AT & TF & G & NI -.->|algo que recordar| PM[propose_memory] --> F
 ```
 
 | Qué | Dónde |
@@ -26,6 +28,7 @@ flowchart LR
 | Elección de fuentes | `services/api/app/agent/planner.py` |
 | Tools (cliente MCP) | `services/api/app/agent/tools.py` |
 | Aristas, compilación y checkpointer | `services/api/app/agent/graph.py` |
+| Memoria ([diseño](./memory.md)) | `services/api/app/agent/memory.py` |
 | Ejecución y traces | `services/api/app/agent/runner.py`, `traces.py` |
 | Endpoints | `services/api/app/routers/agent.py` |
 
