@@ -14,10 +14,11 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, StringConstraints, TypeAdapter, ValidationError
 from pydantic import Field as PydanticField
 
-from app.auth_models import Role
+from app.access_catalog import Capability
 from app.chat_models import MESSAGE_MAX, ChatSession, ChatSessionCreate, ChatSessionRead
 from app.config import settings
 from app.deps import get_current_user, token_expiry
+from app.permissions import access_of
 from app.services import chat as chat_service
 from app.services.rate_limit import RateLimitExceeded, llm_limiter
 from app.services.pubsub import SubscriberTooSlow, Subscription, pubsub
@@ -65,7 +66,7 @@ _client_event = TypeAdapter(
 def _owned_session(session_id: str, user: dict) -> ChatSession | None:
     """La sesión, si es de quien la pide o si es un admin (supervisión)."""
     chat = chat_service.get_session(session_id)
-    if chat and (chat.user_id == user["id"] or user["role"] == Role.ADMIN):
+    if chat and (chat.user_id == user["id"] or access_of(user).can(Capability.ALL_DEPARTMENTS)):
         return chat
     return None
 

@@ -3,14 +3,18 @@ import csv
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
 
+from app.access_catalog import Capability
 from app.deps import get_current_user
 from app.errors import ApiError
 from app.incident_models import Incident, IncidentCreate, IncidentStatusUpdate
+from app.permissions import Access, require
 from app.services.incidents import (
     ConfirmationRequiredError,
     InvalidTransitionError,
     change_status,
     create_incident,
+    department_of,
+    get_incident,
     get_valid_incident,
     incidents_summary,
     list_incidents,
@@ -99,9 +103,11 @@ def _not_found() -> ApiError:
 
 
 @router.post("", response_model=Incident, status_code=201)
-def create(payload: IncidentCreate):
-    """Alta de incidencia. Siempre empieza en open."""
-    return create_incident(payload)
+def create(payload: IncidentCreate, access: Access = Depends(require(Capability.CREATE))):
+    """Alta de incidencia. Empieza en open y es del departamento de quien la registra."""
+    if access.department_id is None:
+        raise ApiError(403, "no_department", "Todavía no tienes departamento: pídeselo a un admin")
+    return create_incident(payload, access.department_id)
 
 
 @router.get("", response_model=list[Incident])
@@ -110,30 +116,41 @@ def read_incidents(
     origin: Origin | None = None,
     branch: Branch | None = None,
     category: Category | None = None,
+    access: Access = Depends(require(Capability.READ)),
 ):
-    """Listado con filtros opcionales. Con la BD vacía devuelve []."""
-    return list_incidents(status=status, origin=origin, branch=branch, category=category)
+    """Las del departamento de quien pide (un admin, todas), con filtros opcionales."""
+    return list_incidents(
+        status=status, origin=origin, branch=branch, category=category, visible=access.sees
+    )
 
 
 # Antes de /{incident_id}: si no, "summary" se tomaría como un id
 @router.get("/summary")
-def read_summary() -> dict:
+def read_summary(access: Access = Depends(require(Capability.READ))) -> dict:
     """Totales por status, category, origin y branch, con todas las claves aunque valgan 0."""
-    return incidents_summary()
+    return incidents_summary(access.sees)
 
 
 @router.get("/{incident_id}", response_model=Incident)
-def read_incident(incident_id: str):
+def read_incident(incident_id: str, access: Access = Depends(require(Capability.READ))):
     """Un registro corrupto se trata como inexistente (404), como en el listado."""
     incident = get_valid_incident(incident_id)
     if incident is None:
         raise _not_found()
+    access.ensure_department(department_of(incident))
     return incident
 
 
 @router.patch("/{incident_id}/status", response_model=Incident)
-def update_status(incident_id: str, payload: IncidentStatusUpdate):
+def update_status(
+    incident_id: str, payload: IncidentStatusUpdate,
+    access: Access = Depends(require(Capability.UPDATE)),
+):
     """Solo transiciones de ALLOWED_TRANSITIONS. Actualiza updated_at."""
+    current = get_incident(incident_id)
+    if current is None:
+        raise _not_found()
+    access.ensure_department(department_of(current))
     try:
         incident = change_status(incident_id, payload.status, confirmed=payload.confirmed)
     except ConfirmationRequiredError:

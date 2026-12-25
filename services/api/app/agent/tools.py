@@ -20,8 +20,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import Session
 
 from app import database
+from app.access_catalog import ASSET_DEPARTMENTS
 from app.inventory_catalog import AssetCategory, Office
-from app.services.incidents import get_valid_incident, list_incidents, resolve_ticket_id
+from app.services.incidents import (
+    department_of,
+    get_valid_incident,
+    list_incidents,
+    resolve_ticket_id,
+)
 from app.services.inventory import list_assets
 from incidents_core.incident_model import Branch, Category, Origin, Status
 
@@ -31,7 +37,9 @@ TOOL_TIMEOUT_SECONDS = 4.0
 MAX_ROWS = 5
 
 R = TypeVar("R", bound=BaseModel)
-ToolStatus = Literal["ok", "not_found", "timeout", "error"]
+# Dice si quien pregunta puede ver los datos de un departamento (Access.sees)
+Sees = Callable[[str], bool]
+ToolStatus = Literal["ok", "not_found", "forbidden", "timeout", "error"]
 
 # Hilos propios: una consulta colgada no ocupa los que atienden peticiones
 _executor = ThreadPoolExecutor(max_workers=8, thread_name_prefix="agent-tool")
@@ -109,15 +117,20 @@ def plain(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
-def lookup_tickets(query: TicketQuery) -> TicketResult:
-    """GET /api/incidents o GET /api/incidents/{id}, a través de su capa de servicio."""
+def lookup_tickets(query: TicketQuery, sees: Sees) -> TicketResult:
+    """GET /api/incidents o GET /api/incidents/{id}, a través de su capa de servicio.
+
+    La tool no pasa por los routers, así que aplica aquí el alcance de quien pregunta: el
+    agente no puede enseñar lo que esa persona no vería por su cuenta."""
 
     def call() -> TicketResult:
         if query.ticket_id:
             incident = get_valid_incident(resolve_ticket_id(query.ticket_id))
+            if incident and not sees(department_of(incident)):
+                return TicketResult(status="forbidden")
             found = [incident] if incident else []
         else:
-            found = list_incidents(**query.model_dump(exclude={"ticket_id"}))
+            found = list_incidents(**query.model_dump(exclude={"ticket_id"}), visible=sees)
         fields = set(TicketInfo.model_fields) - {"ticket_id"}
         tickets = [
             # El id con el que se preguntó, para que la respuesta se reconozca
@@ -131,12 +144,13 @@ def lookup_tickets(query: TicketQuery) -> TicketResult:
     return _run("lookup_tickets", call, TicketResult)
 
 
-def lookup_inventory(query: InventoryQuery) -> InventoryResult:
+def lookup_inventory(query: InventoryQuery, sees: Sees) -> InventoryResult:
     """GET /inventory/products, a través de su capa de servicio."""
 
     def call() -> InventoryResult:
         with Session(database.engine) as session:
             assets = list_assets(session, office=query.office, category=query.category)
+        assets = [a for a in assets if sees(ASSET_DEPARTMENTS[a.category])]
         if stems := [plain(word)[:5] for word in query.product.split() if len(word) > 2]:
             # Por raíz y sin tildes: "portátiles" encuentra "Portátil"
             assets = [

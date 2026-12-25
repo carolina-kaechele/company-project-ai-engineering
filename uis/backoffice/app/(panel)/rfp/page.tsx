@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Can, NoAccess } from "@/components/MeProvider";
 import { RfpTicketForm } from "@/components/rfp/RfpTicketForm";
 import { RfpTickets } from "@/components/rfp/RfpTickets";
 
@@ -16,18 +17,20 @@ export default function RfpPage() {
           Las solicitudes nuevas aparecen aquí y en Inicio en cuanto se registran.
         </p>
       </div>
-      <section aria-labelledby="registrar" className="space-y-3">
-        <h2 id="registrar" className="text-lg font-semibold text-[#27476E]">
-          Registrar una solicitud
-        </h2>
-        <RfpTicketForm />
-      </section>
-      <section aria-labelledby="recibidas" className="space-y-3">
-        <h2 id="recibidas" className="text-lg font-semibold text-[#27476E]">
-          Recibidas
-        </h2>
-        <RfpTickets />
-      </section>
+      <Can department="sales" fallback={<NoAccess />}>
+        <section aria-labelledby="registrar" className="space-y-3">
+          <h2 id="registrar" className="text-lg font-semibold text-[#27476E]">
+            Registrar una solicitud
+          </h2>
+          <RfpTicketForm />
+        </section>
+        <section aria-labelledby="recibidas" className="space-y-3">
+          <h2 id="recibidas" className="text-lg font-semibold text-[#27476E]">
+            Recibidas
+          </h2>
+          <RfpTickets />
+        </section>
+      </Can>
     </div>
   );
 }

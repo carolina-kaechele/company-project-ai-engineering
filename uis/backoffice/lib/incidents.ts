@@ -255,6 +255,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_value: "El valor no es válido.",
   validation_error: "Revisa los campos marcados.",
   confirmation_required: "Hace falta confirmar el cierre.",
+  no_department: "Todavía no tienes departamento. Pídeselo a un administrador.",
   not_found: "La incidencia ya no existe. Recarga el listado.",
   internal_error: statusErrorMessage(500),
   network_error: statusErrorMessage(0),

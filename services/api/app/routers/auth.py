@@ -17,6 +17,7 @@ from app.auth_models import (
 )
 from app.config import settings
 from app.deps import get_current_user
+from app.permissions import Access, get_access
 from app.security import create_access_token, hash_password, verify_password
 from app.services.email import send_password_reset_email
 from app.services.password_reset import (
@@ -58,11 +59,14 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
 
 
 @router.get("/me", response_model=MeOut)
-def read_me(current_user: dict = Depends(get_current_user)):
-    profile = get_profile_by_user_id(current_user["id"])
+def read_me(access: Access = Depends(get_access)):
+    profile = get_profile_by_user_id(access.user["id"])
     return MeOut(
-        email=current_user["email"],
-        role=current_user["role"],
+        email=access.user["email"],
+        role=access.role["code"] or "",
+        role_id=access.role["id"] or "",
+        department=access.department,
+        capabilities=access.capabilities,
         profile=Profile(**profile) if profile else None,
     )
 

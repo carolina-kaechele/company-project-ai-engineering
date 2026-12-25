@@ -37,7 +37,7 @@ def test_me_token_valido_devuelve_el_usuario_del_token(client, register_user):
     assert res.status_code == 200
     body = res.json()
     assert body["email"] == EMAIL
-    assert body["role"] == "user"
+    assert body["role"] == "employee"
     # El perfil es el vinculado a ese usuario, no otro cualquiera
     assert body["profile"]["user_id"] == user_id
     assert body["profile"]["name"] == "Ana Pérez"

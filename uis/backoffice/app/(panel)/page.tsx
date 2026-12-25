@@ -1,4 +1,5 @@
 import { AreasTable } from "@/components/AreasTable";
+import { Can } from "@/components/MeProvider";
 import { EmptyPipeline } from "@/components/EmptyPipeline";
 import { RfpTickets } from "@/components/rfp/RfpTickets";
 import { StatCard } from "@/components/StatCard";
@@ -12,24 +13,30 @@ export default function Home() {
           Bienvenida al backoffice de {EMPRESA.marca}
         </h1>
         <p className="mt-2 max-w-3xl text-slate-700">
-          Punto de partida de las herramientas internas de {EMPRESA.nombreCompleto} para selección,
-          formación, soporte, ventas, RRHH y dirección.
+          Punto de partida de las herramientas internas de {EMPRESA.nombreCompleto} para selección, formación,
+          soporte, ventas, RRHH y dirección.
         </p>
       </section>
 
-      <section aria-labelledby="rfp" className="space-y-4">
-        <h2 id="rfp" className="text-lg font-semibold text-[#27476E]">
-          Solicitudes RFP
-        </h2>
-        <RfpTickets />
-      </section>
+      <Can department="sales">
+        <section aria-labelledby="rfp" className="space-y-4">
+          <h2 id="rfp" className="text-lg font-semibold text-[#27476E]">
+            Solicitudes RFP
+          </h2>
+          <RfpTickets />
+        </section>
+      </Can>
 
       <section aria-labelledby="empresa" className="space-y-4">
         <h2 id="empresa" className="text-lg font-semibold text-[#27476E]">
           La empresa en cifras
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Empleados" value={String(EMPRESA.empleados)} detail={`Desde ${EMPRESA.fundacion}`} />
+          <StatCard
+            label="Empleados"
+            value={String(EMPRESA.empleados)}
+            detail={`Desde ${EMPRESA.fundacion}`}
+          />
           <StatCard
             label="Oficinas"
             value={String(OFICINAS.length)}

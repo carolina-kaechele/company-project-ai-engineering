@@ -33,8 +33,10 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import database  # noqa: E402
-from app.auth_models import Role, UserCreate  # noqa: E402
+from app.access_catalog import Department, Role  # noqa: E402
+from app.auth_models import UserCreate  # noqa: E402
 from app.main import app  # noqa: E402
+from app.services.access import ensure_access_data  # noqa: E402
 from app.services.rate_limit import llm_limiter  # noqa: E402
 from app.services.users import create_user  # noqa: E402
 
@@ -44,8 +46,9 @@ CSV_PATH = REPO_ROOT / "scripts" / "incidents-nexova.csv"
 @pytest.fixture(autouse=True)
 def clean_db():
     """Cada test empieza con todas las tablas vacías."""
-    for db in (database.db, database.auth_db, database.incidents_db):
+    for db in (database.db, database.auth_db, database.incidents_db, database.internal_reports_db):
         db.drop_tables()
+    ensure_access_data()
     database.create_db_and_tables()
     llm_limiter.reset()
     yield
@@ -62,8 +65,12 @@ def client() -> TestClient:
 def register_user(client: TestClient):
     """Función que da de alta un usuario y devuelve su id."""
 
-    def _register(email: str, password: str = "Password123", role: Role = Role.USER, **extra) -> str:
-        return create_user(UserCreate(email=email, password=password, **extra), role=role)["id"]
+    def _register(
+        email: str, password: str = "Password123",
+        role: Role = Role.EMPLOYEE, department: Department | None = None, **extra,
+    ) -> str:
+        data = UserCreate(email=email, password=password, **extra)
+        return create_user(data, role=role, department=department)["id"]
 
     return _register
 
@@ -93,8 +100,14 @@ def login_as(client: TestClient, register_user):
 
 @pytest.fixture
 def auth_headers(login_as) -> dict[str, str]:
-    """Usuario real en la BD en memoria y su token."""
-    return login_as("qa@example.com")
+    """Un admin: los tests de cada módulo no dependen de roles ni departamentos, que se
+    prueban en test_permissions.py."""
+    return login_as("qa@example.com", role=Role.ADMIN, department=Department.TECHNOLOGY)
+
+
+@pytest.fixture
+def employee_headers(login_as) -> dict[str, str]:
+    return login_as("empleada@example.com", department=Department.CUSTOMER_SUPPORT)
 
 
 @pytest.fixture

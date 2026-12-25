@@ -32,17 +32,21 @@ def run_agent(
     thread_id: str | None = None,
     on_token: Callable[[str], None] | None = None,
     cancelled: Callable[[], bool] = lambda: False,
+    sees: Callable[[str], bool] = lambda _department_id: False,
 ) -> dict:
     """Devuelve el trace: run_id, question, steps (nodo, orden, ms, salida), answer, outcome.
 
     Con `on_token` entrega la respuesta según se produce. Si `cancelled()` pasa a True, corta
     la generación y lanza GenerationAborted.
+
+    `sees` es el alcance de quien pregunta (Access.sees). Sin él, las tools no enseñan nada.
     """
     graph = graph or get_graph()
     run_id = uuid4().hex
     # Sin hilo propio, thread_id = run_id: cada corrida se inspecciona por separado
     config = {"configurable": {
         "thread_id": thread_id or run_id, "stream": on_token is not None, "cancelled": cancelled,
+        "sees": sees,
     }}
     trace: dict = {
         "run_id": run_id,

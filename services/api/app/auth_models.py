@@ -2,23 +2,17 @@
 
 Documento User en TinyDB (data/auth.json, tabla users):
     id (uuid4 en string; otros módulos lo referencian como user_uuid),
-    email, hashed_password, is_active, role, created_at (ISO UTC).
+    email, hashed_password, is_active, role_id, department_id, created_at (ISO UTC).
+role_id y department_id apuntan a las tablas roles y departments: son independientes.
 Los datos personales (name, phone, address) viven en la tabla profiles.
 """
 from datetime import datetime
-from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 
 # bcrypt solo admite 72 bytes; bcrypt 5 lanza ValueError si se superan
 PASSWORD_MAX_BYTES = 72
-
-
-class Role(StrEnum):
-    ADMIN = "admin"
-    MANAGER = "manager"
-    USER = "user"
 
 
 def _check_password_bytes(value: str) -> str:
@@ -32,7 +26,7 @@ Email = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
 class UserCreate(BaseModel):
-    """Entrada de POST /users. El rol no se acepta: siempre es "user"."""
+    """Entrada de POST /users. Rol y departamento se asignan después, en /assignment."""
     model_config = ConfigDict(extra="forbid")
     email: Email
     password: Password
@@ -42,19 +36,26 @@ class UserCreate(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    """Entrada de PUT /users/{id}. Solo un admin puede cambiar role o is_active."""
+    """Entrada de PUT /users/{id}. Solo un admin puede cambiar is_active."""
     model_config = ConfigDict(extra="forbid")
     email: Email | None = None
     password: Password | None = None
-    role: Role | None = None
     is_active: bool | None = None
+
+
+class AssignmentUpdate(BaseModel):
+    """Entrada de PATCH /users/{id}/assignment. Lo que no se envía no se toca."""
+    model_config = ConfigDict(extra="forbid")
+    role_id: str | None = None
+    department_id: str | None = None
 
 
 class UserOut(BaseModel):
     """Respuesta de la API: nunca incluye hashed_password."""
     id: str
     email: str
-    role: Role
+    role_id: str
+    department_id: str | None
     is_active: bool
     created_at: datetime
 
@@ -75,10 +76,20 @@ class ProfileUpdate(BaseModel):
     address: str | None = None
 
 
+class DepartmentOut(BaseModel):
+    id: str
+    code: str
+    name: str
+
+
 class MeOut(BaseModel):
     """Respuesta de GET /auth/me."""
     email: str
-    role: Role
+    role: str  # código del rol
+    role_id: str
+    department: DepartmentOut | None
+    # Para que el frontend sepa qué mostrar. Quien decide es siempre la API
+    capabilities: list[str]
     profile: Profile | None
 
 

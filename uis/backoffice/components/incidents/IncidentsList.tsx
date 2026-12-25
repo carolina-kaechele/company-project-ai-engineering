@@ -23,6 +23,7 @@ import {
   type IncidentFilters,
   type IncidentStatus,
 } from "@/lib/incidents";
+import { useMe } from "@/components/MeProvider";
 
 interface Result {
   key: string;
@@ -321,6 +322,7 @@ function IncidentRow({
   onOptimistic: (id: string, status: IncidentStatus) => void;
   onSaved: (updated: Incident) => void;
 }) {
+  const canUpdate = useMe().capabilities.includes("update");
   const [busy, setBusy] = useState(false);
   const [rowError, setRowError] = useState<string | null>(null);
   // Cierre delicado a la espera de que la persona lo confirme
@@ -385,6 +387,8 @@ function IncidentRow({
       <td className="px-4 py-3 align-top">
         {next.length === 0 ? (
           <span className="text-xs text-slate-500">Estado final</span>
+        ) : !canUpdate ? (
+          <span className="text-xs text-slate-500">Lo cambia un supervisor</span>
         ) : (
           <>
             <label htmlFor={selectId} className="sr-only">

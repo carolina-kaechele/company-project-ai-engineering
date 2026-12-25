@@ -16,9 +16,10 @@ from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, func, select
 
-from app.auth_models import Role
+from app.access_catalog import Role, role_id
 from app.database import create_db_and_tables, engine, users_table
 from app.models import Asset, AssetEntry, AssetExit
+from app.services.access import ensure_access_data
 
 ASSETS = [
     # name, sku, category, office
@@ -48,8 +49,9 @@ EXITS = [
 
 
 def _seed_user_uuid() -> str:
+    ensure_access_data()
     for user in users_table.all():
-        if user.get("role") == Role.ADMIN and user.get("is_active"):
+        if user.get("role_id") == role_id(Role.ADMIN) and user.get("is_active"):
             return user["id"]
     sys.exit("No hay ningún admin activo en TinyDB. Créalo antes con: uv run create-admin")
 

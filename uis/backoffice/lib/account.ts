@@ -8,6 +8,15 @@ import {
 } from "@/lib/api";
 import { setToken } from "@/lib/auth";
 
+// Lo que permite el rol. Sirve para no enseñar lo que la API va a rechazar: quien decide es ella
+export type Capability =
+  | "read"
+  | "create"
+  | "update"
+  | "delete"
+  | "administer"
+  | "all_departments";
+
 export interface ProfileData {
   name: string | null;
   phone: string | null;
@@ -16,7 +25,10 @@ export interface ProfileData {
 
 export interface Me {
   email: string;
-  role: "admin" | "manager" | "user";
+  role: string;
+  role_id: string;
+  department: { id: string; code: string; name: string } | null;
+  capabilities: Capability[];
   profile: ProfileData | null;
 }
 

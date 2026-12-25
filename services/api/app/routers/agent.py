@@ -13,9 +13,10 @@ from sqlmodel import Session
 from app.agent.actions import list_actions
 from app.agent.runner import AgentRunError, run_agent
 from app.agent.traces import load_trace
-from app.auth_models import Role
+from app.access_catalog import Capability
 from app.database import get_db
-from app.deps import get_current_user, limit_llm, require_admin
+from app.deps import limit_llm
+from app.permissions import Access, access_of, get_access, require
 
 router = APIRouter(prefix="/agent", tags=["agent"])
 
@@ -35,7 +36,7 @@ class AgentAnswer(BaseModel):
 @router.post("/query", response_model=AgentAnswer)
 def agent_query(body: AgentQuery, current_user: dict = Depends(limit_llm)) -> AgentAnswer:
     try:
-        trace = run_agent(body.question, user_id=current_user["id"])
+        trace = run_agent(body.question, user_id=current_user["id"], sees=access_of(current_user).sees)
     except AgentRunError as error:
         raise HTTPException(
             status_code=503, detail=f"{UNAVAILABLE} (referencia: {error.run_id})"
@@ -44,10 +45,10 @@ def agent_query(body: AgentQuery, current_user: dict = Depends(limit_llm)) -> Ag
 
 
 @router.get("/runs/{run_id}")
-def read_run(run_id: str, current_user: dict = Depends(get_current_user)) -> dict:
+def read_run(run_id: str, access: Access = Depends(get_access)) -> dict:
     trace = load_trace(run_id)
     allowed = trace and (
-        trace["user_id"] == current_user["id"] or current_user["role"] == Role.ADMIN
+        trace["user_id"] == access.user["id"] or access.can(Capability.ALL_DEPARTMENTS)
     )
     if not allowed:
         # 404 también si es de otra persona: no se confirma que la corrida exista
@@ -65,7 +66,7 @@ class AgentActionRead(BaseModel):
     needs_review: bool
 
 
-@router.get("/actions", response_model=list[AgentActionRead], dependencies=[Depends(require_admin)])
+@router.get("/actions", response_model=list[AgentActionRead], dependencies=[Depends(require(Capability.ADMINISTER))])
 def read_actions(
     run_id: str | None = None,
     needs_review: bool | None = None,

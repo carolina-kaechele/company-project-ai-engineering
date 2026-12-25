@@ -7,6 +7,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from app.access_catalog import INCIDENTS_DEPARTMENT
 from incidents_core.incident_model import Branch, Category, Origin, Status
 
 
@@ -43,6 +44,8 @@ class IncidentStatusUpdate(BaseModel):
 class Incident(IncidentBase):
     """Respuesta de la API: incluye los campos generados por el sistema."""
     id: str
+    # Las anteriores a los departamentos no lo llevan guardado: son de Soporte
+    department_id: str = INCIDENTS_DEPARTMENT
     status: Status
     created_at: datetime
     updated_at: datetime

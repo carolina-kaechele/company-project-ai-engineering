@@ -4,8 +4,10 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from tinydb import Query
 
+from app.access_catalog import SUPPLIERS_DEPARTMENT, Capability
 from app.database import suppliers_table
 from app.deps import get_current_user, require_confirmation
+from app.permissions import require_in
 from app.supplier_models import (
     Category,
     Country,
@@ -20,6 +22,11 @@ router = APIRouter(
     tags=["suppliers"],
     dependencies=[Depends(get_current_user)],
 )
+
+
+# Todo el directorio es de RR. HH.
+def _allow(capability: Capability):
+    return Depends(require_in(SUPPLIERS_DEPARTMENT, capability))
 
 
 def _now() -> str:
@@ -38,7 +45,9 @@ def _get_or_404(supplier_id: int):
     return doc
 
 
-@router.post("", response_model=Supplier, status_code=201)
+@router.post(
+    "", response_model=Supplier, status_code=201, dependencies=[_allow(Capability.CREATE)]
+)
 def create_supplier(payload: SupplierCreate):
     doc = payload.model_dump(mode="json")
     doc["updated_at"] = _now()
@@ -46,7 +55,7 @@ def create_supplier(payload: SupplierCreate):
     return _to_supplier(suppliers_table.get(doc_id=new_id))
 
 
-@router.get("", response_model=list[Supplier])
+@router.get("", response_model=list[Supplier], dependencies=[_allow(Capability.READ)])
 def list_suppliers(country: Country | None = None, category: Category | None = None):
     S = Query()
     conditions = []
@@ -66,12 +75,14 @@ def list_suppliers(country: Country | None = None, category: Category | None = N
     return [_to_supplier(doc) for doc in docs]
 
 
-@router.get("/{supplier_id}", response_model=Supplier)
+@router.get("/{supplier_id}", response_model=Supplier, dependencies=[_allow(Capability.READ)])
 def get_supplier(supplier_id: int):
     return _to_supplier(_get_or_404(supplier_id))
 
 
-@router.patch("/{supplier_id}/rate", response_model=Supplier)
+@router.patch(
+    "/{supplier_id}/rate", response_model=Supplier, dependencies=[_allow(Capability.UPDATE)]
+)
 def update_rate(supplier_id: int, payload: RateUpdate):
     _get_or_404(supplier_id)
     # Trazabilidad: cada cambio de tarifa registra updated_at
@@ -82,7 +93,9 @@ def update_rate(supplier_id: int, payload: RateUpdate):
     return _to_supplier(suppliers_table.get(doc_id=supplier_id))
 
 
-@router.patch("/{supplier_id}/status", response_model=Supplier)
+@router.patch(
+    "/{supplier_id}/status", response_model=Supplier, dependencies=[_allow(Capability.UPDATE)]
+)
 def update_status(supplier_id: int, payload: StatusUpdate):
     _get_or_404(supplier_id)
     # updated_at NO cambia: en el CONTEXT es el timestamp de la última actualización de TARIFA
@@ -91,7 +104,8 @@ def update_status(supplier_id: int, payload: StatusUpdate):
 
 
 @router.delete(
-    "/{supplier_id}", response_model=Supplier, dependencies=[Depends(require_confirmation)]
+    "/{supplier_id}", response_model=Supplier,
+    dependencies=[_allow(Capability.DELETE), Depends(require_confirmation)],
 )
 def delete_supplier(supplier_id: int):
     doc = _get_or_404(supplier_id)
