@@ -83,7 +83,7 @@ def main() -> None:
             for name, question in CASES.items():
                 down = name == "tool-ticket-service-down"
                 with patch.object(tools, "get_valid_incident", service_down) if down else nullcontext():
-                    trace = run_agent(question, graph=graph)
+                    trace = run_agent(question, graph=graph, sees=lambda _department: True)
                 trace = {"case": name, "backend": "live" if live else "offline", **trace}
                 (OUTPUT / f"{name}.json").write_text(
                     json.dumps(trace, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

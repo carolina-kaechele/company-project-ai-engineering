@@ -64,7 +64,7 @@ def test_timeout_numerico_y_sin_colgar_el_grafo(monkeypatch):
     monkeypatch.setattr(tools, "TOOL_TIMEOUT_SECONDS", 0.05)
     monkeypatch.setattr(tools, "list_incidents", lambda **_: time.sleep(0.5))
     start = time.perf_counter()
-    assert lookup_tickets(TicketQuery()).status == "timeout"
+    assert lookup_tickets(TicketQuery(), sees=lambda _department: True).status == "timeout"
     assert time.perf_counter() - start < 0.4
 
 
@@ -79,4 +79,6 @@ def test_las_tools_solo_leen():
         name for name, value in vars(tools).items()
         if inspect.isfunction(value) and value.__module__.startswith("app.services")
     }
-    assert imported == {"get_valid_incident", "list_incidents", "resolve_ticket_id", "list_assets"}
+    assert imported == {
+        "department_of", "get_valid_incident", "list_incidents", "resolve_ticket_id", "list_assets",
+    }

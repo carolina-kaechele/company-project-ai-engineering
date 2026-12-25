@@ -10,7 +10,8 @@ from uuid import uuid4
 
 from tinydb import Query
 
-from app.auth_models import Role, UserCreate, UserUpdate
+from app.access_catalog import Department, Role, department_id, role_id
+from app.auth_models import UserCreate, UserUpdate
 from app.database import users_table
 from app.security import hash_password
 from app.services.profiles import create_profile, delete_profile_by_user_id
@@ -48,7 +49,9 @@ def list_users() -> list[dict]:
     return [dict(doc) for doc in users_table.all()]
 
 
-def create_user(data: UserCreate, role: Role = Role.USER) -> dict:
+def create_user(
+    data: UserCreate, role: Role = Role.EMPLOYEE, department: Department | None = None
+) -> dict:
     """Crea el usuario y su perfil vinculado; si falla el perfil, borra el usuario."""
     with _write_lock:
         if get_user_by_email(data.email) is not None:
@@ -59,7 +62,8 @@ def create_user(data: UserCreate, role: Role = Role.USER) -> dict:
             "email": data.email,
             "hashed_password": hash_password(data.password),
             "is_active": True,
-            "role": role.value,
+            "role_id": role_id(role),
+            "department_id": department_id(department) if department else None,
             "token_version": 0,
             "created_at": _now(),
         }
@@ -78,7 +82,7 @@ def create_user(data: UserCreate, role: Role = Role.USER) -> dict:
 def update_user(user_id: str, data: UserUpdate) -> dict | None:
     """Actualiza los campos enviados (los null se ignoran). None si el usuario no existe.
 
-    El control de quién puede cambiar role o is_active es del router.
+    El control de quién puede cambiar is_active es del router.
     """
     changes = data.model_dump(mode="json", exclude_none=True)
 
@@ -100,6 +104,14 @@ def update_user(user_id: str, data: UserUpdate) -> dict | None:
         if changes:
             users_table.update(changes, U.id == user_id)
 
+    return get_user_by_id(user_id)
+
+
+def assign(user_id: str, changes: dict) -> dict | None:
+    """Cambia role_id y/o department_id: solo las claves que lleguen. None si no existe."""
+    with _write_lock:
+        if not users_table.update(changes, U.id == user_id):
+            return None
     return get_user_by_id(user_id)
 
 

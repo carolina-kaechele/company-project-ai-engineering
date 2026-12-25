@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/MeProvider";
 import { SupplierForm } from "@/components/SupplierForm";
 import { useEffect, useState } from "react";
 
@@ -368,14 +369,16 @@ function SupplierRow({
               <span className="font-medium text-slate-900">
                 {formatMoney(supplier.monthly_rate, supplier.currency)}
               </span>
-              <button
-                type="button"
-                onClick={startEdit}
-                className="rounded-md px-2 py-0.5 text-xs text-[#001D4A] underline underline-offset-2 hover:bg-slate-100"
-              >
-                Editar
-                <span className="sr-only"> tarifa de {supplier.name}</span>
-              </button>
+              <Can capability="update">
+                <button
+                  type="button"
+                  onClick={startEdit}
+                  className="rounded-md px-2 py-0.5 text-xs text-[#001D4A] underline underline-offset-2 hover:bg-slate-100"
+                >
+                  Editar
+                  <span className="sr-only"> tarifa de {supplier.name}</span>
+                </button>
+              </Can>
             </div>
             <p className="text-xs text-slate-500">
               Actualizada {formatDateTime(supplier.updated_at)}
@@ -431,19 +434,21 @@ function SupplierRow({
       </td>
 
       <td className="px-4 py-3 text-right align-top whitespace-nowrap">
-        <button
-          type="button"
-          onClick={toggleStatus}
-          disabled={busy}
-          className={`rounded-md border px-3 py-1 text-xs font-medium disabled:opacity-50 ${
-            isActive
-              ? "border-rose-300 text-rose-700 hover:bg-rose-50"
-              : "border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-          }`}
-        >
-          {isActive ? "Suspender" : "Activar"}
-          <span className="sr-only"> {supplier.name}</span>
-        </button>
+        <Can capability="update">
+          <button
+            type="button"
+            onClick={toggleStatus}
+            disabled={busy}
+            className={`rounded-md border px-3 py-1 text-xs font-medium disabled:opacity-50 ${
+              isActive
+                ? "border-rose-300 text-rose-700 hover:bg-rose-50"
+                : "border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+            }`}
+          >
+            {isActive ? "Suspender" : "Activar"}
+            <span className="sr-only"> {supplier.name}</span>
+          </button>
+        </Can>
       </td>
     </tr>
   );

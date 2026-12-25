@@ -75,6 +75,9 @@ auth_db = TinyDB(
 
 users_table = auth_db.table("users")
 profiles_table = auth_db.table("profiles")
+# Roles y departamentos (services/access.py); los usuarios guardan role_id y department_id
+roles_table = auth_db.table("roles")
+departments_table = auth_db.table("departments")
 # Tokens de recuperación de contraseña: user_id, token_hash (sha256), expires_at, used_at
 password_reset_tokens_table = auth_db.table("password_reset_tokens")
 
@@ -94,6 +97,17 @@ incidents_db = TinyDB(
 incidents_table = incidents_db.table("incidents")
 # Control de idempotencia del seed: ticket_id del CSV -> incident_id (no se guarda en la incidencia)
 incident_seed_log_table = incidents_db.table("incident_seed_log")
+
+# services/api/data/internal-reports.json: notas internas por departamento
+internal_reports_db = TinyDB(
+    DATA_DIR / "internal-reports.json",
+    storage=LockedJSONStorage,
+    create_dirs=True,
+    encoding="utf-8",
+    ensure_ascii=False,
+    indent=2,
+)
+internal_reports_table = internal_reports_db.table("internal_reports")
 
 
 # --- Supabase (PostgreSQL) · inventario --------------------------------------------

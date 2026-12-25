@@ -1,3 +1,4 @@
+import { Can, NoAccess } from "@/components/MeProvider";
 import { SuppliersDirectory } from "@/components/SuppliersDirectory";
 import type { Metadata } from "next";
 
@@ -18,7 +19,9 @@ export default function ProveedoresPage() {
         para mantener el historial de la relación comercial.
       </p>
       <div className="mt-6">
-        <SuppliersDirectory />
+        <Can department="human_resources" fallback={<NoAccess />}>
+          <SuppliersDirectory />
+        </Can>
       </div>
     </div>
   );

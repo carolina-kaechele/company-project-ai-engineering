@@ -14,9 +14,9 @@ def register(client, headers, **payload):
     return client.post("/users", json={"email": EMAIL, "password": PASSWORD, **payload}, headers=headers)
 
 
-def test_solo_un_admin_da_de_alta(client, auth_headers):
+def test_solo_un_admin_da_de_alta(client, employee_headers):
     assert register(client, {}).status_code == 401
-    assert register(client, auth_headers).status_code == 403
+    assert register(client, employee_headers).status_code == 403
     assert get_user_by_email(EMAIL) is None
 
 
@@ -27,7 +27,7 @@ def test_registro_valido_crea_usuario_activo_con_rol_user_y_hash(client, admin_h
     user = get_user_by_email(EMAIL)
     assert user is not None
     assert user["id"] == res.json()["id"]
-    assert user["role"] == "user"
+    assert (user["role_id"], user["department_id"]) == ("role_employee", None)
     assert user["is_active"] is True
     # En la BD nunca queda la contraseña en claro, pero el hash sí la verifica
     assert user["hashed_password"] != PASSWORD

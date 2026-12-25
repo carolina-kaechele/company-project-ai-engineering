@@ -40,6 +40,9 @@ uv run pytest            # o: .venv/Scripts/python -m pytest
 | GET    | `/api/health`                   | Comprobación de estado                                                            |
 | POST   | `/knowledge/query`              | Asistente comercial RAG: `{question}` → `{answer}` generado por el modelo (requiere token) |
 | POST   | `/agent/query`                  | Agente de soporte (LangGraph): `{question}` → `{run_id, answer}` (requiere token) |
+| *      | `/roles`, `/departments`        | Administración (solo admin). Ver `docs/security/roles-and-departments.md` |
+| PATCH  | `/users/{id}/assignment`        | Cambia el rol y/o el departamento de un usuario (solo admin) |
+| *      | `/internal-reports`             | Notas internas por departamento |
 | POST   | `/rfp/tickets`                  | Registra un ticket de RFP en `analyzing` y lo notifica (requiere token) |
 | GET    | `/rfp/tickets`                  | Tickets de RFP, los más recientes primero |
 | GET    | `/rfp/events`                   | SSE con `rfp_ticket_created`. Ver `docs/realtime/sse-notifications.md` |
@@ -230,7 +233,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 ### Crear el admin inicial
 
-El alta (`POST /users`) es solo para admin y siempre crea usuarios con rol `user`. El primer admin se crea por consola:
+El alta (`POST /users`) es solo para admin y crea empleados sin departamento, que se asigna después. El primer admin se crea por consola:
 
 ```powershell
 cd services/api
@@ -254,7 +257,7 @@ El token caduca a los `ACCESS_TOKEN_EXPIRE_MINUTES` minutos; después hay que vo
 | -------- | ---------------------------------- | ------------------------------------------------ |
 | GET      | `/api/health`                      | Pública                                          |
 | POST     | `/auth/login`                      | Pública (formulario: `username` = email)         |
-| POST     | `/users`                           | Protegida, **solo admin** (alta con rol `user`)  |
+| POST     | `/users`                           | Protegida, **solo admin** (alta como empleado)  |
 | POST     | `/auth/forgot-password`            | Pública                                          |
 | POST     | `/auth/reset-password`             | Pública (requiere el token del email)            |
 | POST     | `/auth/change-password`            | Protegida                                        |

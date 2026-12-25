@@ -1,15 +1,15 @@
 """Endpoints de usuarios: alta (solo admin) y gestión protegida (propio usuario o admin)."""
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from app.auth_models import Role, UserCreate, UserOut, UserUpdate
-from app.deps import (
-    get_current_user,
-    require_admin,
-    require_confirmation,
-    require_self_or_admin,
-)
+from app.access_catalog import MIN_RANK, Capability
+from app.auth_models import AssignmentUpdate, UserCreate, UserOut, UserUpdate
+from app.database import departments_table, roles_table
+from app.deps import require_confirmation
+from app.permissions import ROLE_DENIED, Access, access_of, get_access, require
+from app.services.access import get_row
 from app.services.users import (
     EmailAlreadyExistsError,
+    assign,
     create_user,
     delete_user,
     get_user_by_id,
@@ -20,7 +20,7 @@ from app.services.users import (
 router = APIRouter(prefix="/users", tags=["users"])
 
 # Campos que solo un admin puede modificar
-ADMIN_ONLY_FIELDS = {"role", "is_active"}
+ADMIN_ONLY_FIELDS = {"is_active"}
 
 
 def _to_user_out(doc: dict) -> UserOut:
@@ -28,7 +28,8 @@ def _to_user_out(doc: dict) -> UserOut:
     return UserOut(
         id=doc["id"],
         email=doc["email"],
-        role=doc["role"],
+        role_id=doc["role_id"],
+        department_id=doc.get("department_id"),
         is_active=doc["is_active"],
         created_at=doc["created_at"],
     )
@@ -39,12 +40,28 @@ def _not_found() -> HTTPException:
     return HTTPException(status_code=404, detail="Usuario no encontrado")
 
 
+def _ensure_self_or_admin(user_id: str, access: Access) -> None:
+    if access.user["id"] != user_id and not access.can(Capability.ADMINISTER):
+        raise HTTPException(status_code=403, detail=ROLE_DENIED)
+
+
+def _ensure_another_admin(user_id: str) -> None:
+    """409 si es el último admin activo: sin ninguno, nadie podría volver a dar permisos."""
+    admins = [
+        user["id"] for user in list_users()
+        if user["is_active"] and access_of(user).can(Capability.ADMINISTER)
+    ]
+    if admins == [user_id]:
+        raise HTTPException(status_code=409, detail="Es el único admin activo: nombra antes a otro")
+
+
 @router.post("", response_model=UserOut, status_code=201)
-def register_user(payload: UserCreate, current_user: dict = Depends(require_admin)):
+def register_user(payload: UserCreate, _access: Access = Depends(require(Capability.ADMINISTER))):
     """Alta de una persona del equipo, solo para admin: una cuenta da acceso a datos de
-    clientes, proveedores e inventario. El rol siempre es "user"."""
+    clientes, proveedores e inventario. Empieza como empleado y sin departamento:
+    se asignan en PATCH /users/{id}/assignment."""
     try:
-        user = create_user(payload, role=Role.USER)
+        user = create_user(payload)
     except EmailAlreadyExistsError:
         # Detail neutro: ni el email ni si ya está registrado
         raise HTTPException(
@@ -54,15 +71,15 @@ def register_user(payload: UserCreate, current_user: dict = Depends(require_admi
 
 
 @router.get("", response_model=list[UserOut])
-def read_users(current_user: dict = Depends(require_admin)):
+def read_users(_access: Access = Depends(require(Capability.ADMINISTER))):
     """Listado completo de usuarios: solo admin."""
     return [_to_user_out(doc) for doc in list_users()]
 
 
 @router.get("/{user_id}", response_model=UserOut)
-def read_user(user_id: str, current_user: dict = Depends(get_current_user)):
+def read_user(user_id: str, access: Access = Depends(get_access)):
     # Permiso antes que existencia: un no-admin recibe 403 aunque el id no exista
-    require_self_or_admin(user_id, current_user)
+    _ensure_self_or_admin(user_id, access)
     user = get_user_by_id(user_id)
     if user is None:
         raise _not_found()
@@ -70,10 +87,12 @@ def read_user(user_id: str, current_user: dict = Depends(get_current_user)):
 
 
 @router.put("/{user_id}", response_model=UserOut)
-def edit_user(user_id: str, payload: UserUpdate, current_user: dict = Depends(get_current_user)):
-    require_self_or_admin(user_id, current_user)
-    if current_user["role"] != Role.ADMIN and ADMIN_ONLY_FIELDS & payload.model_fields_set:
-        raise HTTPException(status_code=403, detail="Solo un admin puede cambiar role o is_active")
+def edit_user(user_id: str, payload: UserUpdate, access: Access = Depends(get_access)):
+    _ensure_self_or_admin(user_id, access)
+    if ADMIN_ONLY_FIELDS & payload.model_fields_set and not access.can(Capability.ADMINISTER):
+        raise HTTPException(status_code=403, detail=ROLE_DENIED)
+    if payload.is_active is False:
+        _ensure_another_admin(user_id)
 
     try:
         user = update_user(user_id, payload)
@@ -85,10 +104,35 @@ def edit_user(user_id: str, payload: UserUpdate, current_user: dict = Depends(ge
     return _to_user_out(user)
 
 
-@router.delete("/{user_id}", status_code=204, dependencies=[Depends(require_confirmation)])
-def remove_user(user_id: str, current_user: dict = Depends(get_current_user)):
-    """Borra el usuario y su perfil."""
-    require_self_or_admin(user_id, current_user)
+@router.patch("/{user_id}/assignment", response_model=UserOut)
+def assign_user(
+    user_id: str, payload: AssignmentUpdate,
+    _access: Access = Depends(require(Capability.ADMINISTER)),
+):
+    """Cambia el rol, el departamento o los dos. Cambiar uno no toca el otro."""
+    changes = payload.model_dump(exclude_unset=True)
+    if "role_id" in changes:
+        role = get_row(roles_table, changes["role_id"])
+        if role is None:
+            raise HTTPException(status_code=422, detail="Ese rol no existe")
+        if role["rank"] < MIN_RANK[Capability.ADMINISTER]:
+            _ensure_another_admin(user_id)
+    if changes.get("department_id") and get_row(departments_table, changes["department_id"]) is None:
+        raise HTTPException(status_code=422, detail="Ese departamento no existe")
+    user = assign(user_id, changes) if changes else get_user_by_id(user_id)
+    if user is None:
+        raise _not_found()
+    return _to_user_out(user)
+
+
+# Primero el permiso: a quien no puede borrar no se le pide que confirme
+@router.delete(
+    "/{user_id}", status_code=204,
+    dependencies=[Depends(require(Capability.DELETE)), Depends(require_confirmation)],
+)
+def remove_user(user_id: str):
+    """Borra el usuario y su perfil. Solo admin."""
+    _ensure_another_admin(user_id)
     if not delete_user(user_id):
         raise _not_found()
     return Response(status_code=204)

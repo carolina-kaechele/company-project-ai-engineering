@@ -1,4 +1,5 @@
 import { LogoutButton } from "@/components/LogoutButton";
+import { Can } from "@/components/MeProvider";
 import { NavLink } from "@/components/NavLink";
 import { AREAS, EMPRESA } from "@/lib/nexova";
 
@@ -16,9 +17,11 @@ export function Sidebar() {
             <li>
               <NavLink href="/">Inicio</NavLink>
             </li>
-            <li>
-              <NavLink href="/rfp">Solicitudes RFP</NavLink>
-            </li>
+            <Can department="sales">
+              <li>
+                <NavLink href="/rfp">Solicitudes RFP</NavLink>
+              </li>
+            </Can>
             <li>
               <NavLink href="/incidencias">Incidencias</NavLink>
             </li>
@@ -30,9 +33,11 @@ export function Sidebar() {
                 Análisis de incidencias (CSV)
               </NavLink>
             </li>
-            <li>
-              <NavLink href="/proveedores">Directorio de proveedores</NavLink>
-            </li>
+            <Can department="human_resources">
+              <li>
+                <NavLink href="/proveedores">Directorio de proveedores</NavLink>
+              </li>
+            </Can>
             <li>
               <NavLink href="/inventory/products">Stock de activos</NavLink>
             </li>
@@ -51,6 +56,14 @@ export function Sidebar() {
             <li>
               <NavLink href="/soporte">Agente de soporte</NavLink>
             </li>
+            <li>
+              <NavLink href="/notas">Notas internas</NavLink>
+            </li>
+            <Can capability="administer">
+              <li>
+                <NavLink href="/admin/acceso">Usuarios y permisos</NavLink>
+              </li>
+            </Can>
             <li>
               <NavLink href="/account/profile">Mi perfil</NavLink>
             </li>

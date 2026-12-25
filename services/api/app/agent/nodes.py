@@ -92,13 +92,15 @@ def choose_sources(state: AgentState) -> AgentState:
 # --- Tools -------------------------------------------------------------------------
 
 
-def query_incidents(state: AgentState) -> AgentState:
-    result = lookup_tickets(TicketQuery(**state["ticket_query"]))
+def query_incidents(state: AgentState, config: RunnableConfig) -> AgentState:
+    result = lookup_tickets(TicketQuery(**state["ticket_query"]), config["configurable"]["sees"])
     return {**_done(state, "incidents"), "tool_result": {"tool": "incidents", **result.model_dump(mode="json")}}
 
 
-def query_inventory(state: AgentState) -> AgentState:
-    result = lookup_inventory(InventoryQuery(**state["inventory_query"]))
+def query_inventory(state: AgentState, config: RunnableConfig) -> AgentState:
+    result = lookup_inventory(
+        InventoryQuery(**state["inventory_query"]), config["configurable"]["sees"]
+    )
     return {**_done(state, "inventory"), "tool_result": {"tool": "inventory", **result.model_dump(mode="json")}}
 
 
@@ -141,12 +143,14 @@ def tool_fallback(state: AgentState) -> AgentState:
         ticket_id = state["ticket_query"].get("ticket_id")
         if result["status"] == "not_found":
             text = f"No encuentro el ticket {ticket_id}. Revisa el número."
+        elif result["status"] == "forbidden":
+            text = f"El ticket {ticket_id} es de otro departamento y no puedo enseñártelo."
         elif ticket_id:
             text = f"No he podido confirmar el estado del ticket {ticket_id} ahora mismo."
         else:
             text = "No he podido consultar los tickets ahora mismo."
     elif result["status"] == "not_found":
-        text = "No encuentro ese producto en el inventario."
+        text = "No encuentro ese producto en el inventario de tu departamento."
     else:
         text = "No he podido consultar el inventario ahora mismo."
     return _append(state, text, "tool_fallback")

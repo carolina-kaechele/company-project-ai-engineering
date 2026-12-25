@@ -151,8 +151,8 @@ def test_queda_registrado_que_hizo_el_agente_y_por_que(client, auth_headers, adm
     assert "tarifa" not in str(actions)  # el registro no copia la pregunta
 
 
-def test_el_registro_es_solo_para_admin(client, auth_headers):
-    assert client.get("/agent/actions", headers=auth_headers).status_code == 403
+def test_el_registro_es_solo_para_admin(client, employee_headers):
+    assert client.get("/agent/actions", headers=employee_headers).status_code == 403
 
 
 # --- Confirmación humana -------------------------------------------------------------------------

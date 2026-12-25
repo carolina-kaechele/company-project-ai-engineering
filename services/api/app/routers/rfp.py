@@ -10,13 +10,18 @@ from fastapi.responses import StreamingResponse
 from sqlmodel import Session
 
 from app import database
+from app.access_catalog import RFP_DEPARTMENT, Capability
 from app.database import get_db
-from app.deps import get_current_user, oauth2_scheme, token_expiry
+from app.deps import oauth2_scheme, token_expiry
+from app.permissions import require_in
 from app.rfp_models import RfpTicketCreate, RfpTicketEvent
 from app.services import rfp
 from app.services.pubsub import SubscriberTooSlow, pubsub
 
-router = APIRouter(prefix="/rfp", tags=["rfp"], dependencies=[Depends(get_current_user)])
+# Las RFP son de Ventas. Leer y registrar solo pide rol de empleado
+router = APIRouter(
+    prefix="/rfp", tags=["rfp"], dependencies=[Depends(require_in(RFP_DEPARTMENT, Capability.CREATE))]
+)
 
 EVENT_NAME = "rfp_ticket_created"
 # Un comentario cada 15 s: los proxies suelen cortar las conexiones inactivas a los 30-60 s

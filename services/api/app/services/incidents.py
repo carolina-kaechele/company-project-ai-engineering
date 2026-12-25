@@ -5,6 +5,7 @@ No lanza HTTPException: los errores de negocio son excepciones propias que el
 router traduce (InvalidTransitionError → 400).
 """
 import logging
+from collections.abc import Callable
 from datetime import datetime, timezone
 from threading import Lock
 from uuid import uuid4
@@ -12,6 +13,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 from tinydb import Query
 
+from app.access_catalog import INCIDENTS_DEPARTMENT
 from app.database import incident_seed_log_table, incidents_table
 from app.incident_models import Incident, IncidentCreate
 from incidents_core.incident_model import (
@@ -61,12 +63,17 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def create_incident(data: IncidentCreate) -> dict:
+def department_of(incident: dict) -> str:
+    return incident.get("department_id") or INCIDENTS_DEPARTMENT
+
+
+def create_incident(data: IncidentCreate, department_id: str = INCIDENTS_DEPARTMENT) -> dict:
     """Toda incidencia nueva empieza en open, con created_at = updated_at."""
     now = _now()
     incident = {
         "id": str(uuid4()),
         **data.model_dump(mode="json"),
+        "department_id": department_id,
         "status": "open",
         "created_at": now,
         "updated_at": now,
@@ -91,6 +98,7 @@ def list_incidents(
     origin: str | None = None,
     branch: str | None = None,
     category: str | None = None,
+    visible: Callable[[str], bool] = lambda _department_id: True,
 ) -> list[dict]:
     """Filtros opcionales combinados con AND. Las más recientes primero."""
     filters = {"status": status, "origin": origin, "branch": branch, "category": category}
@@ -100,7 +108,7 @@ def list_incidents(
     incidents = []
     for doc in docs:
         # Un registro corrupto no tumba el listado: se omite y se avisa (solo el id)
-        if _is_valid(doc, "del listado"):
+        if visible(department_of(doc)) and _is_valid(doc, "del listado"):
             incidents.append(dict(doc))
     return sorted(incidents, key=lambda d: d.get("created_at") or "", reverse=True)
 
@@ -119,14 +127,14 @@ def get_valid_incident(incident_id: str) -> dict | None:
     return incident
 
 
-def incidents_summary() -> dict:
+def incidents_summary(visible: Callable[[str], bool] = lambda _department_id: True) -> dict:
     """Totales por status, category, origin y branch. Siempre con todas las claves."""
     by_status = {key: 0 for key in STATUSES}
     by_category = {key: 0 for key in CATEGORIES}
     by_origin = {key: 0 for key in ORIGINS}
     by_branch = {key: 0 for key in BRANCHES}
 
-    docs = incidents_table.all()
+    docs = [doc for doc in incidents_table.all() if visible(department_of(doc))]
     for doc in docs:
         # .get(): un registro corrupto (clave ausente o valor desconocido) no suma en
         # ese desglose, pero no tumba el resumen

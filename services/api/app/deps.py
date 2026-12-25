@@ -3,7 +3,6 @@ from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 
-from app.auth_models import Role
 from app.config import settings
 from app.services.rate_limit import RateLimitExceeded, llm_limiter
 from app.services.users import get_user_by_id
@@ -68,16 +67,3 @@ def require_confirmation(confirm: bool = False) -> None:
         raise HTTPException(
             status_code=409, detail="Esta acción no se puede deshacer. Confírmala para continuar."
         )
-
-
-def require_admin(current_user: dict = Depends(get_current_user)) -> dict:
-    """403 si el usuario autenticado no es admin."""
-    if current_user["role"] != Role.ADMIN:
-        raise HTTPException(status_code=403, detail="Solo un admin puede acceder a este recurso")
-    return current_user
-
-
-def require_self_or_admin(target_id: str, current_user: dict) -> None:
-    """403 si el usuario autenticado no es el dueño del recurso ni admin."""
-    if current_user["id"] != target_id and current_user["role"] != Role.ADMIN:
-        raise HTTPException(status_code=403, detail="No tienes permiso para acceder a este usuario")

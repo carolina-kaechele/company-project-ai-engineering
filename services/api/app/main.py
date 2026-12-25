@@ -8,7 +8,21 @@ from app.agent.graph import get_graph
 from app.config import settings
 from app.database import create_db_and_tables
 from app.errors import register_error_handlers
-from app.routers import agent, auth, chat, incidents, inventory, knowledge, profiles, rfp, suppliers, users
+from app.routers import (
+    access,
+    agent,
+    auth,
+    chat,
+    incidents,
+    internal_reports,
+    inventory,
+    knowledge,
+    profiles,
+    rfp,
+    suppliers,
+    users,
+)
+from app.services.access import ensure_access_data
 
 
 @asynccontextmanager
@@ -18,6 +32,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     create_db_and_tables()
     # Compila el grafo del agente ahora: un error de estructura impide arrancar
     get_graph()
+    # Roles y departamentos del BRIEFING, y migración de los usuarios de antes
+    ensure_access_data()
     yield
 
 
@@ -36,6 +52,8 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(access.router)
+app.include_router(internal_reports.router)
 app.include_router(profiles.router)
 app.include_router(incidents.router)
 app.include_router(suppliers.router)
