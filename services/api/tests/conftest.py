@@ -14,7 +14,7 @@ import tinydb
 from tinydb.storages import MemoryStorage
 
 # Valor fijo para que los tests no dependan de services/api/.env
-os.environ["SECRET_KEY"] = "test-secret-key-solo-para-tests"
+os.environ["SECRET_KEY"] = "test-secret-key-solo-para-tests-0001"
 # Inventario: SQLite en memoria en lugar de Supabase (los tests nunca tocan la BD real).
 # TEST_DATABASE_URL permite pasarlos contra un PostgreSQL local de pruebas; nunca se
 # usa el DATABASE_URL de .env (drop_all borra las tablas al acabar cada test)
@@ -33,7 +33,9 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import database  # noqa: E402
+from app.auth_models import Role, UserCreate  # noqa: E402
 from app.main import app  # noqa: E402
+from app.services.users import create_user  # noqa: E402
 
 CSV_PATH = REPO_ROOT / "scripts" / "incidents-nexova.csv"
 
@@ -56,12 +58,10 @@ def client() -> TestClient:
 
 @pytest.fixture
 def register_user(client: TestClient):
-    """Función que registra un usuario por la API y devuelve su id."""
+    """Función que da de alta un usuario y devuelve su id."""
 
-    def _register(email: str, password: str = "Password123", **extra) -> str:
-        res = client.post("/users", json={"email": email, "password": password, **extra})
-        assert res.status_code == 201
-        return res.json()["id"]
+    def _register(email: str, password: str = "Password123", role: Role = Role.USER, **extra) -> str:
+        return create_user(UserCreate(email=email, password=password, **extra), role=role)["id"]
 
     return _register
 
@@ -78,15 +78,26 @@ def login_ok(client: TestClient):
 
 
 @pytest.fixture
-def auth_headers(client: TestClient) -> dict[str, str]:
+def login_as(client: TestClient, register_user):
+    """Función que da de alta un usuario y devuelve la cabecera con su token."""
+
+    def _login_as(email: str, **extra) -> dict[str, str]:
+        register_user(email, **extra)
+        res = client.post("/auth/login", data={"username": email, "password": "Password123"})
+        return {"Authorization": f"Bearer {res.json()['access_token']}"}
+
+    return _login_as
+
+
+@pytest.fixture
+def auth_headers(login_as) -> dict[str, str]:
     """Usuario real en la BD en memoria y su token."""
-    credentials = {"email": "qa@example.com", "password": "Password123"}
-    assert client.post("/users", json=credentials).status_code == 201
-    res = client.post(
-        "/auth/login",
-        data={"username": credentials["email"], "password": credentials["password"]},
-    )
-    return {"Authorization": f"Bearer {res.json()['access_token']}"}
+    return login_as("qa@example.com")
+
+
+@pytest.fixture
+def admin_headers(login_as) -> dict[str, str]:
+    return login_as("admin@example.com", role=Role.ADMIN)
 
 
 @pytest.fixture

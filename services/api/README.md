@@ -210,7 +210,7 @@ Se leen de `services/api/.env` (funciona desde cualquier directorio de arranque)
 
 | Variable                      | Obligatoria | Valor por defecto | Descripción                          |
 | ----------------------------- | ----------- | ----------------- | ------------------------------------ |
-| `SECRET_KEY`                  | Sí          | —                 | Clave con la que se firman los JWT   |
+| `SECRET_KEY`                  | Sí          | —                 | Clave con la que se firman los JWT. Mínimo 32 caracteres; si es débil, la API no arranca |
 | `DATABASE_URL`                | Sí          | —                 | URI de Supabase (Transaction pooler) para el inventario. Ver "Inventario" |
 | `ALGORITHM`                   | No          | `HS256`           | Algoritmo de firma                   |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | No          | `30`              | Minutos de validez del token         |
@@ -229,7 +229,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 ### Crear el admin inicial
 
-El alta pública (`POST /users`) siempre crea usuarios con rol `user`. El primer admin se crea por consola:
+El alta (`POST /users`) es solo para admin y siempre crea usuarios con rol `user`. El primer admin se crea por consola:
 
 ```powershell
 cd services/api
@@ -240,7 +240,7 @@ Pide el email y la contraseña (dos veces, sin mostrarla). Si el email ya existe
 
 ### Flujo en `/docs`
 
-1. Crea un usuario con `POST /users` o un admin con `create-admin`.
+1. Crea un admin con `create-admin`; con su token puedes dar de alta usuarios en `POST /users`.
 2. Pulsa **Authorize**, escribe el email en `username` y la contraseña en `password`. Swagger llama a `POST /auth/login` y guarda el token.
 3. Las rutas protegidas (candado) envían ya `Authorization: Bearer <token>`.
 4. Comprueba la sesión con `GET /auth/me`.
@@ -253,7 +253,7 @@ El token caduca a los `ACCESS_TOKEN_EXPIRE_MINUTES` minutos; después hay que vo
 | -------- | ---------------------------------- | ------------------------------------------------ |
 | GET      | `/api/health`                      | Pública                                          |
 | POST     | `/auth/login`                      | Pública (formulario: `username` = email)         |
-| POST     | `/users`                           | Pública (alta con rol `user`)                    |
+| POST     | `/users`                           | Protegida, **solo admin** (alta con rol `user`)  |
 | POST     | `/auth/forgot-password`            | Pública                                          |
 | POST     | `/auth/reset-password`             | Pública (requiere el token del email)            |
 | POST     | `/auth/change-password`            | Protegida                                        |

@@ -6,6 +6,7 @@ import {
   failedRequestStatus,
   statusErrorMessage,
 } from "@/lib/api";
+import { setToken } from "@/lib/auth";
 
 export interface ProfileData {
   name: string | null;
@@ -145,10 +146,12 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<string> {
-  const data = await request<MessageResponse>("/auth/change-password", {
+  const data = await request<MessageResponse & { access_token: string }>("/auth/change-password", {
     method: "POST",
     headers: JSON_HEADERS,
     body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
   });
+  // La API invalida todos los tokens anteriores, también el de esta sesión
+  if (data?.access_token) setToken(data.access_token);
   return data?.message ?? "Contraseña cambiada correctamente.";
 }

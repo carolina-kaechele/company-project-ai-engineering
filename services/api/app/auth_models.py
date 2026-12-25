@@ -110,3 +110,8 @@ class ChangePasswordRequest(BaseModel):
 class MessageOut(BaseModel):
     """Respuesta con un mensaje para mostrar al usuario."""
     message: str
+
+
+class PasswordChangedOut(MessageOut):
+    """Respuesta de POST /auth/change-password, con el token que sustituye al actual."""
+    access_token: str

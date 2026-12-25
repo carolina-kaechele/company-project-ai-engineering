@@ -10,12 +10,18 @@ EMAIL = "nueva@example.com"
 PASSWORD = "Password123"
 
 
-def register(client, **payload):
-    return client.post("/users", json={"email": EMAIL, "password": PASSWORD, **payload})
+def register(client, headers, **payload):
+    return client.post("/users", json={"email": EMAIL, "password": PASSWORD, **payload}, headers=headers)
 
 
-def test_registro_valido_crea_usuario_activo_con_rol_user_y_hash(client):
-    res = register(client)
+def test_solo_un_admin_da_de_alta(client, auth_headers):
+    assert register(client, {}).status_code == 401
+    assert register(client, auth_headers).status_code == 403
+    assert get_user_by_email(EMAIL) is None
+
+
+def test_registro_valido_crea_usuario_activo_con_rol_user_y_hash(client, admin_headers):
+    res = register(client, admin_headers)
 
     assert res.status_code == 201
     user = get_user_by_email(EMAIL)
@@ -29,20 +35,20 @@ def test_registro_valido_crea_usuario_activo_con_rol_user_y_hash(client):
     assert verify_password(PASSWORD, user["hashed_password"])
 
 
-def test_registro_contrasena_de_8_caracteres_se_acepta(client, login_ok):
-    assert register(client, password="a" * 8).status_code == 201
+def test_registro_contrasena_de_8_caracteres_se_acepta(client, admin_headers, login_ok):
+    assert register(client, admin_headers, password="a" * 8).status_code == 201
     assert login_ok(EMAIL, "a" * 8)
 
 
-def test_registro_contrasena_de_7_caracteres_se_rechaza(client):
-    res = register(client, password="a" * 7)
+def test_registro_contrasena_de_7_caracteres_se_rechaza(client, admin_headers):
+    res = register(client, admin_headers, password="a" * 7)
 
     assert res.status_code == 422
     assert get_user_by_email(EMAIL) is None
 
 
-def test_registro_email_en_mayusculas_se_guarda_en_minusculas(client, login_ok):
-    assert register(client, email="Nueva.Persona@Example.COM").status_code == 201
+def test_registro_email_en_mayusculas_se_guarda_en_minusculas(client, admin_headers, login_ok):
+    assert register(client, admin_headers, email="Nueva.Persona@Example.COM").status_code == 201
 
     user = get_user_by_email("nueva.persona@example.com")
     assert user is not None
@@ -50,22 +56,22 @@ def test_registro_email_en_mayusculas_se_guarda_en_minusculas(client, login_ok):
     assert login_ok("nueva.persona@example.com", PASSWORD)
 
 
-def test_registro_con_rol_admin_se_rechaza_sin_crear_usuario(client):
-    res = register(client, role="admin")
+def test_registro_con_rol_admin_se_rechaza_sin_crear_usuario(client, admin_headers):
+    res = register(client, admin_headers, role="admin")
 
     assert res.status_code == 422
-    assert users_table.all() == []
+    assert [u["email"] for u in users_table.all()] == ["admin@example.com"]
 
 
-def test_registro_contrasena_de_mas_de_72_bytes_se_rechaza(client):
+def test_registro_contrasena_de_mas_de_72_bytes_se_rechaza(client, admin_headers):
     # 37 caracteres pero 74 bytes en UTF-8: el límite de bcrypt es en bytes
-    res = register(client, password="ñ" * 37)
+    res = register(client, admin_headers, password="ñ" * 37)
 
     assert res.status_code == 422
     assert get_user_by_email(EMAIL) is None
 
 
-def test_registro_contrasena_de_exactamente_72_bytes_se_acepta(client, login_ok):
+def test_registro_contrasena_de_exactamente_72_bytes_se_acepta(client, admin_headers, login_ok):
     # Frontera del límite anterior: 36 "ñ" son 72 bytes justos
-    assert register(client, password="ñ" * 36).status_code == 201
+    assert register(client, admin_headers, password="ñ" * 36).status_code == 201
     assert login_ok(EMAIL, "ñ" * 36)

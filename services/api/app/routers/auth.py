@@ -9,6 +9,7 @@ from app.auth_models import (
     ForgotPasswordRequest,
     MeOut,
     MessageOut,
+    PasswordChangedOut,
     Profile,
     ResetPasswordRequest,
     Token,
@@ -53,7 +54,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
             detail="Email o contraseña incorrectos",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return Token(access_token=create_access_token(user["id"]))
+    return Token(access_token=create_access_token(user))
 
 
 @router.get("/me", response_model=MeOut)
@@ -106,15 +107,20 @@ def reset_password(data: ResetPasswordRequest):
     return MessageOut(message="Contraseña actualizada. Ya puedes iniciar sesión.")
 
 
-@router.post("/change-password", response_model=MessageOut)
+@router.post("/change-password", response_model=PasswordChangedOut)
 def change_password(
     data: ChangePasswordRequest,
     current_user: dict = Depends(get_current_user),
 ):
-    """400 si la contraseña actual no es correcta (no 401: la sesión sigue siendo válida)."""
+    """400 si la contraseña actual no es correcta (no 401: la sesión sigue siendo válida).
+
+    Cierra las demás sesiones: todos los tokens anteriores dejan de valer. Quien la cambia
+    recibe uno nuevo y sigue dentro."""
     if not verify_password(data.current_password, current_user["hashed_password"]):
         raise HTTPException(status_code=400, detail="La contraseña actual no es correcta")
-    update_user(current_user["id"], UserUpdate(password=data.new_password))
+    user = update_user(current_user["id"], UserUpdate(password=data.new_password))
     # Un enlace de recuperación pedido antes ya no debe poder cambiarla
     invalidate_reset_tokens(current_user["id"])
-    return MessageOut(message="Contraseña cambiada correctamente.")
+    return PasswordChangedOut(
+        message="Contraseña cambiada correctamente.", access_token=create_access_token(user)
+    )

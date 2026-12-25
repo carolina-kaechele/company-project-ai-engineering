@@ -1,0 +1,11 @@
+tests/test_owasp.py::test_c1_la_api_no_arranca_con_una_clave_de_firma_adivinable[cambia-esto] PASSED [ 10%]
+tests/test_owasp.py::test_c1_la_api_no_arranca_con_una_clave_de_firma_adivinable[] PASSED [ 20%]
+tests/test_owasp.py::test_c1_la_api_no_arranca_con_una_clave_de_firma_adivinable[corta] PASSED [ 30%]
+tests/test_owasp.py::test_c1_la_api_no_arranca_con_una_clave_de_firma_adivinable[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 40%]
+tests/test_owasp.py::test_c1_una_clave_generada_si_vale PASSED           [ 50%]
+tests/test_owasp.py::test_c2_un_desconocido_no_puede_crearse_una_cuenta PASSED [ 60%]
+tests/test_owasp.py::test_c3_nadie_descarga_el_analisis_de_otra_persona PASSED [ 70%]
+tests/test_owasp.py::test_c4_cambiar_la_contrasena_echa_a_quien_robo_la_sesion PASSED [ 80%]
+tests/test_owasp.py::test_c5_qdrant_no_se_publica_en_internet PASSED     [ 90%]
+tests/test_owasp.py::test_cabeceras_de_seguridad_tambien_en_los_errores PASSED [100%]
+======================== 10 passed, 1 warning in 3.87s =========================

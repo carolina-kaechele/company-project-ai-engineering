@@ -36,6 +36,9 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
     user = get_user_by_id(user_id)
     if user is None or not user.get("is_active"):
         raise credentials_error
+    if payload.get("ver", 0) != user.get("token_version", 0):
+        # Emitido antes de cambiar la contraseña
+        raise credentials_error
     return user
 
 

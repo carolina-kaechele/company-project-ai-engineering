@@ -23,7 +23,7 @@ const env = {
   ...process.env,
   NEXOVA_DATA_DIR: dataDir,
   DATABASE_URL: `sqlite:///${path.join(dataDir, "e2e-inventory.db").split(path.sep).join("/")}`,
-  SECRET_KEY: "e2e-secret-key-solo-para-tests",
+  SECRET_KEY: "e2e-secret-key-solo-para-tests-0001",
   CORS_ORIGINS: JSON.stringify([WEB_URL]),
   RESEND_API_KEY: "",
 };
@@ -51,6 +51,7 @@ const admin = spawnSync(
       "from app.auth_models import Role, UserCreate",
       "from app.services.users import create_user",
       "create_user(UserCreate(email='e2e-admin@example.com', password='Password123'), role=Role.ADMIN)",
+      "create_user(UserCreate(email='e2e@example.com', password='Password123'))",
     ].join("; "),
   ],
   { cwd: apiDir, env, stdio: "inherit" },

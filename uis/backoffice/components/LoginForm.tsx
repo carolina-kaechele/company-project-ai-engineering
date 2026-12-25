@@ -157,10 +157,7 @@ export function LoginForm({ resetOk = false }: { resetOk?: boolean }) {
       </form>
 
       <p className="mt-6 text-sm text-slate-600">
-        ¿No tienes cuenta?{" "}
-        <Link href="/register" className="font-medium text-[#006992] underline hover:no-underline">
-          Regístrate
-        </Link>
+        ¿No tienes cuenta? Pídesela a un administrador de Nexova.
       </p>
     </section>
   );

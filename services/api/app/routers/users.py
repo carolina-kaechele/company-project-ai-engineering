@@ -1,4 +1,4 @@
-"""Endpoints de usuarios: alta pública y gestión protegida (propio usuario o admin)."""
+"""Endpoints de usuarios: alta (solo admin) y gestión protegida (propio usuario o admin)."""
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.auth_models import Role, UserCreate, UserOut, UserUpdate
@@ -35,8 +35,9 @@ def _not_found() -> HTTPException:
 
 
 @router.post("", response_model=UserOut, status_code=201)
-def register_user(payload: UserCreate):
-    """Alta pública. El rol siempre es "user"."""
+def register_user(payload: UserCreate, current_user: dict = Depends(require_admin)):
+    """Alta de una persona del equipo, solo para admin: una cuenta da acceso a datos de
+    clientes, proveedores e inventario. El rol siempre es "user"."""
     try:
         user = create_user(payload, role=Role.USER)
     except EmailAlreadyExistsError:
