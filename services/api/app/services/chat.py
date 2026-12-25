@@ -22,7 +22,6 @@ from app.chat_models import (
     MessageStatus,
     SessionStatus,
 )
-from app.permissions import access_of
 from app.services.pubsub import pubsub
 from app.services.users import get_user_by_id
 
@@ -169,12 +168,6 @@ def interrupt(chat: ChatSession) -> bool:
     return True
 
 
-def _scope(chat: ChatSession) -> Callable[[str], bool]:
-    """El alcance del dueño del chat ahora mismo, no el que tenía al abrirlo."""
-    user = get_user_by_id(chat.user_id)
-    return access_of(user).sees if user else lambda _department_id: False
-
-
 def _produce(chat: ChatSession, turn: Turn, question: str) -> None:
     def on_token(token: str) -> None:
         with turn.lock:
@@ -189,8 +182,10 @@ def _produce(chat: ChatSession, turn: Turn, question: str) -> None:
 
     try:
         run_agent(
-            question, user_id=chat.user_id, thread_id=chat.session_id,
-            on_token=on_token, cancelled=lambda: turn.closed, sees=_scope(chat),
+            question, thread_id=chat.session_id,
+            on_token=on_token, cancelled=lambda: turn.closed,
+            # Con los permisos del dueño del chat ahora mismo, no los que tenía al abrirlo
+            user=get_user_by_id(chat.user_id),
         )
         _finish(chat, turn, MessageStatus.COMPLETED)
     except GenerationAborted:

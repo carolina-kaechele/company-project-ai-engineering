@@ -1,16 +1,16 @@
 {
   "case": "tool-inventory",
   "backend": "offline",
-  "run_id": "1e0894b433c745348fcff82ef9ac2e50",
+  "run_id": "08ee64f3b087428f91617cb97f917e3a",
   "user_id": null,
   "question": "¿Tenemos stock de portátiles en Miami?",
-  "started_at": "2026-12-25T21:47:45.173497+00:00",
+  "started_at": "2026-12-25T23:10:09.260675+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 2.9,
+      "duration_ms": 3.2,
       "output": {
         "question": "¿Tenemos stock de portátiles en Miami?",
         "injection": null,
@@ -24,7 +24,7 @@
     {
       "order": 2,
       "node": "choose_sources",
-      "duration_ms": 1.4,
+      "duration_ms": 1.1,
       "output": {
         "pending": [
           "inventory"
@@ -43,7 +43,7 @@
     {
       "order": 3,
       "node": "query_inventory",
-      "duration_ms": 8.0,
+      "duration_ms": 74.0,
       "output": {
         "pending": [],
         "tool_result": {
@@ -64,7 +64,7 @@
     {
       "order": 4,
       "node": "answer_from_tool",
-      "duration_ms": 2.7,
+      "duration_ms": 3.1,
       "output": {
         "answer": "Productos encontrados: 1.\n- Portátil 14\" Business (NXV-IT-002, Miami): 8 unidades",
         "outcome": "answered"
@@ -73,5 +73,5 @@
   ],
   "answer": "Productos encontrados: 1.\n- Portátil 14\" Business (NXV-IT-002, Miami): 8 unidades",
   "outcome": "answered",
-  "finished_at": "2026-12-25T21:47:45.189844+00:00"
+  "finished_at": "2026-12-25T23:10:09.343021+00:00"
 }

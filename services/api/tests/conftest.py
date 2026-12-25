@@ -20,15 +20,18 @@ os.environ["SECRET_KEY"] = "test-secret-key-solo-para-tests-0001"
 # usa el DATABASE_URL de .env (drop_all borra las tablas al acabar cada test)
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "sqlite://")
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+# scripts/ no es un paquete instalado: se importa desde su carpeta
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import local_mcp  # noqa: E402
+
+os.environ.update(local_mcp.ENV)
+
 # Checkpoints y traces del agente: carpeta temporal, nunca services/api/data/
 os.environ["NEXOVA_DATA_DIR"] = tempfile.mkdtemp(prefix="nexova-tests-")
 
 _TinyDB = tinydb.TinyDB
 tinydb.TinyDB = lambda *args, **kwargs: _TinyDB(storage=MemoryStorage)
-
-REPO_ROOT = Path(__file__).resolve().parents[3]
-# scripts/seed_incidents.py no es un paquete instalado: se importa desde su carpeta
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -54,6 +57,20 @@ def clean_db():
         limiter.reset()
     yield
     SQLModel.metadata.drop_all(database.engine)
+
+
+@pytest.fixture(scope="session")
+def _mcp_processes(tmp_path_factory):
+    log = tmp_path_factory.mktemp("mcp") / "server.log"
+    with local_mcp.local_mcp(log):
+        yield log
+
+
+@pytest.fixture
+def mcp_server(_mcp_processes, clean_db) -> Path:
+    """El servidor MCP en marcha contra esta misma API. Devuelve la ruta de su log."""
+    local_mcp.register_server()
+    return _mcp_processes
 
 
 @pytest.fixture

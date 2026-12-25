@@ -1,0 +1,93 @@
+
+## Sin token: HTTP 401
+{
+ "error": "missing_auth_header",
+ "error_description": "Missing `Authorization` header. Please provide a valid bearer token."
+}
+
+## Discovery
+{
+ "tickets_search": "Consulta el estado de un ticket (con ticket_id) o lista los que cumplan los filtros, los",
+ "tickets_create": "Crea un ticket. Empieza en \"open\" y es del departamento de la persona del token. Repetir la",
+ "tickets_update_status": "Cambia el estado de un ticket. \"resolved\" y \"discarded\" son finales: no se pueden deshacer.",
+ "inventory_query": "Consulta las existencias de los activos de oficina que ve la persona del token. SOLO LECTURA:"
+}
+
+## tickets_create {"title": "Prueba del servidor MCP", "description": "Se puede ignorar", "category": "technical_failure", "origin": "internal", "branch": "remote"}
+{
+ "ticket_id": "50e00d26-ffd5-41c1-8cac-2e47b5b89b39",
+ "status": "open",
+ "category": "technical_failure",
+ "origin": "internal",
+ "branch": "remote",
+ "created_at": "2026-12-25T23:10:39.167943Z",
+ "updated_at": "2026-12-25T23:10:39.167943Z"
+}
+
+## tickets_search {"ticket_id": "50e00d26-ffd5-41c1-8cac-2e47b5b89b39"}
+{
+ "total": 1,
+ "tickets": [
+  {
+   "ticket_id": "50e00d26-ffd5-41c1-8cac-2e47b5b89b39",
+   "status": "open",
+   "category": "technical_failure",
+   "origin": "internal",
+   "branch": "remote",
+   "created_at": "2026-12-25T23:10:39.167943Z",
+   "updated_at": "2026-12-25T23:10:39.167943Z"
+  }
+ ]
+}
+
+## tickets_update_status {"ticket_id": "50e00d26-ffd5-41c1-8cac-2e47b5b89b39", "status": "discarded"}
+{
+ "ticket_id": "50e00d26-ffd5-41c1-8cac-2e47b5b89b39",
+ "status": "discarded",
+ "category": "technical_failure",
+ "origin": "internal",
+ "branch": "remote",
+ "created_at": "2026-12-25T23:10:39.167943Z",
+ "updated_at": "2026-12-25T23:10:39.320364Z"
+}
+
+## tickets_update_status {"ticket_id": "50e00d26-ffd5-41c1-8cac-2e47b5b89b39", "status": "open"}
+{
+ "code": "invalid_transition",
+ "message": "No se puede pasar de «discarded» a «open»: «discarded» es un estado final"
+}
+
+## inventory_query {"product": "portátil"}
+{
+ "total": 2,
+ "products": [
+  {
+   "name": "Portátil 14\" Business",
+   "sku": "NXV-IT-001",
+   "category": "hardware",
+   "office": "Valencia",
+   "current_stock": 12
+  },
+  {
+   "name": "Portátil 14\" Business",
+   "sku": "NXV-IT-002",
+   "category": "hardware",
+   "office": "Miami",
+   "current_stock": 8
+  }
+ ]
+}
+
+## inventory_query {"product": "portátil", "operation": "update"}
+{
+ "code": "inventory_read_only",
+ "message": "El inventario es de solo lectura desde aquí. Las entradas y salidas se registran en el backoffice."
+}
+
+## Log del servidor
+2026-12-26 00:10:39,184 nexova.mcp {"client": "mcp-playground", "user": "0adf1d83-b93f-427b-a9e4-c5e25f4342fa", "tool": "tickets_create", "result": "ok", "ms": 85}
+2026-12-26 00:10:39,302 nexova.mcp {"client": "mcp-playground", "user": "0adf1d83-b93f-427b-a9e4-c5e25f4342fa", "tool": "tickets_search", "result": "ok", "ms": 12}
+2026-12-26 00:10:39,325 nexova.mcp {"client": "mcp-playground", "user": "0adf1d83-b93f-427b-a9e4-c5e25f4342fa", "tool": "tickets_update_status", "result": "ok", "ms": 14}
+2026-12-26 00:10:39,344 nexova.mcp {"client": "mcp-playground", "user": "0adf1d83-b93f-427b-a9e4-c5e25f4342fa", "tool": "tickets_update_status", "result": "invalid_transition", "ms": 13}
+2026-12-26 00:10:39,378 nexova.mcp {"client": "mcp-playground", "user": "0adf1d83-b93f-427b-a9e4-c5e25f4342fa", "tool": "inventory_query", "result": "ok", "ms": 30}
+2026-12-26 00:10:39,388 nexova.mcp {"client": "mcp-playground", "user": "0adf1d83-b93f-427b-a9e4-c5e25f4342fa", "tool": "inventory_query", "result": "inventory_read_only", "ms": 1}

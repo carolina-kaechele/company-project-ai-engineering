@@ -1,11 +1,12 @@
 """Tools y planificador: contrato, timeout, solo lectura y elección de fuentes."""
-import inspect
+import asyncio
 import time
 
 import pytest
 from pydantic import ValidationError
 
 from app.agent import planner, tools
+from app.agent.runner import AGENT_SCOPES
 from app.agent.tools import TicketQuery, lookup_tickets
 
 
@@ -62,9 +63,9 @@ def test_el_modelo_no_puede_inventar_un_ticket(monkeypatch):
 def test_timeout_numerico_y_sin_colgar_el_grafo(monkeypatch):
     assert 3 <= tools.TOOL_TIMEOUT_SECONDS <= 5
     monkeypatch.setattr(tools, "TOOL_TIMEOUT_SECONDS", 0.05)
-    monkeypatch.setattr(tools, "list_incidents", lambda **_: time.sleep(0.5))
+    monkeypatch.setattr(tools, "_call", lambda *_: asyncio.sleep(0.5))
     start = time.perf_counter()
-    assert lookup_tickets(TicketQuery(), sees=lambda _department: True).status == "timeout"
+    assert lookup_tickets(TicketQuery(), token=lambda: "token").status == "timeout"
     assert time.perf_counter() - start < 0.4
 
 
@@ -73,12 +74,18 @@ def test_el_contrato_rechaza_filtros_desconocidos():
         TicketQuery(status="borrado")
 
 
-def test_las_tools_solo_leen():
-    """Ninguna función de escritura de los servicios llega al módulo de tools."""
-    imported = {
-        name for name, value in vars(tools).items()
-        if inspect.isfunction(value) and value.__module__.startswith("app.services")
-    }
-    assert imported == {
-        "department_of", "get_valid_incident", "list_incidents", "resolve_ticket_id", "list_assets",
-    }
+@pytest.mark.parametrize(("code", "status"), [
+    ("not_found", "not_found"), ("forbidden", "forbidden"), ("insufficient_scope", "error"),
+    ("upstream_unavailable", "error"),
+])
+def test_los_codigos_del_servidor_mcp_eligen_la_ruta(monkeypatch, code, status):
+    async def refuse(*_):
+        raise tools.McpToolError(code)
+
+    monkeypatch.setattr(tools, "_call", refuse)
+    query = TicketQuery(ticket_id="NXV-000001")
+    assert lookup_tickets(query, token=lambda: "token").status == status
+
+
+def test_el_agente_solo_pide_scopes_de_lectura():
+    assert AGENT_SCOPES and all(scope.endswith(":read") for scope in AGENT_SCOPES)

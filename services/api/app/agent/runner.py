@@ -11,8 +11,12 @@ from app.agent import actions
 from app.agent.graph import get_graph
 from app.agent.nodes import GenerationAborted
 from app.agent.traces import save_trace
+from app.services import oauth
 
 logger = logging.getLogger(__name__)
+
+# El agente solo consulta
+AGENT_SCOPES = [oauth.TICKETS_READ, oauth.INVENTORY_READ]
 
 
 class AgentRunError(Exception):
@@ -27,26 +31,27 @@ class AgentRunError(Exception):
 def run_agent(
     question: str,
     *,
-    user_id: str | None = None,
     graph: CompiledStateGraph | None = None,
     thread_id: str | None = None,
     on_token: Callable[[str], None] | None = None,
     cancelled: Callable[[], bool] = lambda: False,
-    sees: Callable[[str], bool] = lambda _department_id: False,
+    user: dict | None = None,
 ) -> dict:
     """Devuelve el trace: run_id, question, steps (nodo, orden, ms, salida), answer, outcome.
 
     Con `on_token` entrega la respuesta según se produce. Si `cancelled()` pasa a True, corta
     la generación y lanza GenerationAborted.
 
-    `sees` es el alcance de quien pregunta (Access.sees). Sin él, las tools no enseñan nada.
+    `user` es quien pregunta: el agente consulta con su rol y su departamento. Sin él, las tools
+    no tienen token y responden con el fallback.
     """
     graph = graph or get_graph()
+    user_id = user["id"] if user else None
     run_id = uuid4().hex
     # Sin hilo propio, thread_id = run_id: cada corrida se inspecciona por separado
     config = {"configurable": {
         "thread_id": thread_id or run_id, "stream": on_token is not None, "cancelled": cancelled,
-        "sees": sees,
+        "mcp_token": lambda: oauth.mcp_token(user, oauth.AGENT_CLIENT, AGENT_SCOPES, minutes=1),
     }}
     trace: dict = {
         "run_id": run_id,

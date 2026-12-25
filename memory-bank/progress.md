@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/security-hardening`_
+_Última actualización: 2026-12-25 · rama `feature/mcp-oauth-tools`_
 
 ## Hecho
 
@@ -104,6 +104,7 @@ _Última actualización: 2026-12-25 · rama `feature/security-hardening`_
 - **Registro de auditoría, rama `feature/audit-log`.** Tabla `audit_log` de solo escritura (trigger + cadena de hashes), página `/auditoria`, `uv run seed-audit`. Pendiente: que el tracker (carpeta protegida) notifique los accesos a candidatos en `POST /audit/candidate-events`. Diseño: `docs/security/audit-log.md`.
 - **Login con LinkedIn para candidatos, rama `feature/federated-auth`.** Portal en `/candidatos` (backoffice), cuentas con `audience = candidate` sin acceso al panel, `uv run seed-candidates`. Pendiente: crear la app en LinkedIn y poner `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET`. Diseño: `docs/security/federated-auth.md`.
 - **Endurecimiento, rama `feature/security-hardening`.** Límites con 429 en login, recuperación y escrituras (`app/services/rate_limit.py`), tope de tamaño de las peticiones (`app/body_limit.py`), contraseña actual para cambiar las credenciales propias y rotación de `SECRET_KEY` con `SECRET_KEY_PREVIOUS`. Informe: `docs/security/hardening-report.md`.
+- **Servidor MCP, rama `feature/mcp-oauth-tools`.** `mcps/company-tools` (puerto 8010, FastMCP + MCP Auth): tickets e inventario de solo lectura. La API emite los tokens (`app/services/oauth.py`, `uv run setup-mcp`). El agente consulta tickets e inventario solo por ahí: sin el servidor en marcha responde que no puede confirmarlo. Pendiente: probarlo en MCP Playground desde Codespaces.
 
 ## En curso / próximos pasos
 

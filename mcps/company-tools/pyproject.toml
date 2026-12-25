@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexova-mcp"
+version = "0.1.0"
+description = "Servidor MCP de Nexova: tickets (crear, consultar, cambiar de estado) e inventario (solo consulta)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp>=4.2",
+    # La 0.1.1 no tiene Protected Resource Metadata (RFC 9728), que la especificación de MCP exige
+    "mcpauth==0.2.0b1",
+    "httpx>=0.28",
+    "pydantic-settings>=2.16",
+    "incidents-core",
+]
+
+[project.scripts]
+nexova-mcp = "nexova_mcp.server:main"
+
+[tool.setuptools]
+packages = ["nexova_mcp"]
+
+[tool.uv]
+prerelease = "if-necessary-or-explicit"
+
+[tool.uv.sources]
+incidents-core = { path = "../../packages/shared/incidents_core", editable = true }
+
+[dependency-groups]
+dev = ["pytest>=9.1"]

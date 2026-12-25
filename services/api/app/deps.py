@@ -13,7 +13,7 @@ from app.services.users import get_user_by_id, is_candidate
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
-def get_account(token: str = Depends(oauth2_scheme)) -> dict:
+def get_account(token: str = Depends(oauth2_scheme), request: Request = None) -> dict:
     """La cuenta del token, sea de personal o de un candidato. Cualquier fallo es un 401 sin
     más detalle. Las rutas usan get_current_user o get_current_candidate."""
     credentials_error = HTTPException(
@@ -36,6 +36,14 @@ def get_account(token: str = Depends(oauth2_scheme)) -> dict:
     if payload.get("ver", 0) != user.get("token_version", 0):
         # Emitido antes de cambiar la contraseña
         raise credentials_error
+
+    if (scope := payload.get("scope")) is not None:
+        # Token delegado: lo usa el servidor MCP en nombre de esta persona
+        from app.services.oauth import scope_allows
+
+        if request is None or not scope_allows(scope, request.method, request.url.path):
+            raise HTTPException(status_code=403, detail="Este token no permite esta operación")
+        user["via"] = payload["client_id"]
     return user
 
 

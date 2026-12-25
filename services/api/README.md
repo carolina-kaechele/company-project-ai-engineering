@@ -42,6 +42,7 @@ uv run pytest            # o: .venv/Scripts/python -m pytest
 | POST   | `/agent/query`                  | Agente de soporte (LangGraph): `{question}` → `{run_id, answer}` (requiere token) |
 | *      | `/roles`, `/departments`        | Administración (solo admin). Ver `docs/security/roles-and-departments.md` |
 | PATCH  | `/users/{id}/assignment`        | Cambia el rol y/o el departamento de un usuario (solo admin) |
+| POST   | `/oauth/token`                  | Tokens del servidor MCP. Ver `mcps/company-tools/README.md` |
 | *      | `/candidates/...`               | Portal de candidatos y LinkedIn. Ver `docs/security/federated-auth.md` |
 | GET    | `/audit`, `/audit/verify`       | Registro de auditoría. Ver `docs/security/audit-log.md` |
 | *      | `/internal-reports`             | Notas internas por departamento |

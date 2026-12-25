@@ -30,4 +30,6 @@ class Auditor:
 
 
 def get_auditor(request: Request, access: Access = Depends(get_access)) -> Auditor:
-    return Auditor(audit.Actor.user(access.user, origin_of(request)))
+    # Por el servidor MCP, la IP es la del servidor: interesa qué cliente era
+    via = access.user.get("via")
+    return Auditor(audit.Actor.user(access.user, f"mcp:{via}" if via else origin_of(request)))

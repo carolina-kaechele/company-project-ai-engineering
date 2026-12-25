@@ -6,3 +6,9 @@ Cada subcarpeta dentro de `mcps/` debe corresponder a **un servidor MCP concreto
 
 - **Propósito principal**: centralizar los servidores que actúan como puente entre los modelos de IA y los sistemas internos o fuentes de datos de la compañía.
 - **Recomendación**: documenta las herramientas y recursos que expone cada servidor MCP.
+
+## Servidores
+
+| Servidor | Puerto | Qué expone |
+|---|---|---|
+| [`company-tools`](./company-tools/README.md) | 8010 | Tickets (crear, consultar, cambiar de estado) e inventario (solo consulta), con OAuth |

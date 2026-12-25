@@ -24,7 +24,7 @@ flowchart LR
 | Estado | `services/api/app/agent/state.py` |
 | Nodos, uno por responsabilidad | `services/api/app/agent/nodes.py` |
 | Elección de fuentes | `services/api/app/agent/planner.py` |
-| Tools (tickets e inventario) | `services/api/app/agent/tools.py` |
+| Tools (cliente MCP) | `services/api/app/agent/tools.py` |
 | Aristas, compilación y checkpointer | `services/api/app/agent/graph.py` |
 | Ejecución y traces | `services/api/app/agent/runner.py`, `traces.py` |
 | Endpoints | `services/api/app/routers/agent.py` |
@@ -45,13 +45,15 @@ flowchart LR
 
 ## Tools
 
-| Tool | Lee de | Entrada | Salida |
-|---|---|---|---|
-| `lookup_tickets` | Gestor de incidencias | `ticket_id` o filtros (`status`, `category`, `origin`, `branch`) | estado, categoría, origen, sede y fechas |
-| `lookup_inventory` | Inventario | producto, categoría y oficina | nombre, SKU, oficina y stock |
+El agente es un cliente del [servidor MCP](../../mcps/company-tools/README.md), con `langchain-mcp-adapters`. No tiene otro camino a los tickets ni al inventario.
 
-- **En proceso**, por la capa de servicio: gestor, inventario y agente son la misma API. Por eso no hay token de servicio; la autenticación la exige `/agent/query`.
-- **Solo lectura**: un test comprueba que las tools solo importan funciones de consulta.
+| Función | Tool del servidor MCP | Entrada | Lo que usa el agente |
+|---|---|---|---|
+| `lookup_tickets` | `tickets_search` | `ticket_id` o filtros (`status`, `category`, `origin`, `branch`) | estado, categoría, origen, sede y fechas |
+| `lookup_inventory` | `inventory_query` | producto, categoría y oficina | nombre, SKU, oficina y stock |
+
+- **Actúa en nombre de quien pregunta**: su token lleva a esa persona, así que se aplican su rol y su departamento.
+- **Solo lectura**: su token solo tiene `tickets:read` e `inventory:read`.
 - **Timeout de 4 s** (`TOOL_TIMEOUT_SECONDS`).
 - **Fallback**: si la tool falla, tarda o el ticket no existe, `tool_fallback` lo dice. Las respuestas con datos salen de plantillas, no del modelo, así que no puede inventar un estado.
 - El título y la descripción de los tickets no llegan al agente: son texto libre de clientes.
