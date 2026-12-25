@@ -19,6 +19,7 @@ class Capability(StrEnum):
     READ = "read"
     CREATE = "create"
     UPDATE = "update"  # actualizar y aprobar
+    VIEW_AUDIT = "view_audit"  # registro de auditoría de su departamento
     DELETE = "delete"
     ADMINISTER = "administer"  # usuarios, roles y departamentos
     ALL_DEPARTMENTS = "all_departments"
@@ -29,6 +30,7 @@ MIN_RANK: dict[Capability, int] = {
     Capability.READ: 1,
     Capability.CREATE: 1,
     Capability.UPDATE: 2,
+    Capability.VIEW_AUDIT: 2,
     Capability.DELETE: 3,
     Capability.ADMINISTER: 3,
     Capability.ALL_DEPARTMENTS: 3,
@@ -76,6 +78,7 @@ INCIDENTS_DEPARTMENT = department_id(Department.CUSTOMER_SUPPORT)
 # Proveedores: el directorio lo pidió y lo mantiene RR. HH. (docs/CONTEXT-suppliers-nexova.md)
 SUPPLIERS_DEPARTMENT = department_id(Department.HUMAN_RESOURCES)
 RFP_DEPARTMENT = department_id(Department.SALES)
+CANDIDATES_DEPARTMENT = department_id(Department.TALENT_SELECTION)
 # Activos: según su categoría, así no hace falta una columna nueva en Supabase
 ASSET_DEPARTMENTS = {
     "hardware": department_id(Department.TECHNOLOGY),

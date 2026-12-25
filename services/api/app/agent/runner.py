@@ -89,6 +89,7 @@ def run_agent(
                 state.update(output)
                 if decision := actions.describe(node, output, state):
                     actions.record(run_id, user_id, *decision)
+                    actions.audit_action(run_id, user_id, *decision[:2])
                 # Los textos de plantilla (tools, fallbacks) no pasan por el modelo: se
                 # entregan de una vez, solo lo que no se haya entregado ya
                 emit((output.get("answer") or "")[emitted:])

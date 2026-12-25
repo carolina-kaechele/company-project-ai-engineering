@@ -35,9 +35,11 @@ test("un admin da de alta y asigna rol y departamento por separado", async ({ pa
     await page.screenshot({ path: `${process.env.SCREENSHOTS}/usuarios-y-permisos.png` });
 
   // Quitarse el último admin no se puede
-  await page.getByLabel("Rol de e2e@example.com").selectOption("role_employee");
   await page.getByLabel("Rol de e2e-admin@example.com").selectOption("role_employee");
-  await expect(page.getByRole("alert").first()).toBeVisible();
+  await expect(page.getByText("Rol de e2e-admin@example.com actualizado.")).toBeVisible();
+  await page.getByLabel("Rol de e2e@example.com").selectOption("role_employee");
+  await expect(page.getByText("es el único administrador activo")).toBeVisible();
+  await expect(page.getByLabel("Rol de e2e@example.com")).toHaveValue("role_admin");
 });
 
 test.describe("sin ser admin", () => {

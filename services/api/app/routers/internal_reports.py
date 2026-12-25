@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from tinydb import Query
 
 from app.access_catalog import Capability
+from app.auditing import Auditor, get_auditor
 from app.database import departments_table, internal_reports_table
 from app.deps import require_confirmation
 from app.permissions import Access, get_access, require
@@ -65,14 +66,20 @@ def list_reports(access: Access = Depends(require(Capability.READ))):
 
 
 @router.post("", response_model=ReportRead, status_code=201)
-def create_report(data: ReportCreate, access: Access = Depends(require(Capability.CREATE))):
+def create_report(
+    data: ReportCreate,
+    access: Access = Depends(require(Capability.CREATE)),
+    auditor: Auditor = Depends(get_auditor),
+):
     department_id = data.department_id or access.department_id
     if department_id is None:
         raise HTTPException(status_code=403, detail="Todavía no tienes departamento: pídeselo a un admin")
     access.ensure_department(department_id)
     if get_row(departments_table, department_id) is None:
         raise HTTPException(status_code=422, detail="Ese departamento no existe")
-    return new_report(department_id, data.title, data.body, access.user["id"])
+    report = new_report(department_id, data.title, data.body, access.user["id"])
+    auditor.record("internal_report.created", "internal_report", report["id"], department_id=department_id)
+    return report
 
 
 @router.get("/{report_id}", response_model=ReportRead)
@@ -82,10 +89,16 @@ def get_report(report_id: str, access: Access = Depends(require(Capability.READ)
 
 @router.put("/{report_id}", response_model=ReportRead)
 def update_report(
-    report_id: str, data: ReportUpdate, access: Access = Depends(require(Capability.UPDATE))
+    report_id: str,
+    data: ReportUpdate,
+    access: Access = Depends(require(Capability.UPDATE)),
+    auditor: Auditor = Depends(get_auditor),
 ):
     report = _get(report_id, access)
     internal_reports_table.update(data.model_dump(), R.id == report_id)
+    auditor.record(
+        "internal_report.updated", "internal_report", report_id, department_id=report["department_id"]
+    )
     return {**report, **data.model_dump()}
 
 
@@ -93,6 +106,14 @@ def update_report(
     "/{report_id}", status_code=204,
     dependencies=[Depends(require(Capability.DELETE)), Depends(require_confirmation)],
 )
-def delete_report(report_id: str, access: Access = Depends(get_access)) -> None:
-    _get(report_id, access)
+def delete_report(
+    report_id: str,
+    access: Access = Depends(get_access),
+    auditor: Auditor = Depends(get_auditor),
+) -> None:
+    report = _get(report_id, access)
     internal_reports_table.remove(R.id == report_id)
+    auditor.record(
+        "internal_report.deleted", "internal_report", report_id,
+        department_id=report["department_id"], title=report["title"],
+    )

@@ -11,6 +11,7 @@ from sqlmodel import Session
 
 from app import database
 from app.access_catalog import RFP_DEPARTMENT, Capability
+from app.auditing import Auditor, get_auditor
 from app.database import get_db
 from app.deps import oauth2_scheme, token_expiry
 from app.permissions import require_in
@@ -29,9 +30,15 @@ KEEPALIVE_SECONDS = 15.0
 
 
 @router.post("/tickets", response_model=RfpTicketEvent, status_code=201)
-def create_ticket(data: RfpTicketCreate, session: Session = Depends(get_db)) -> RfpTicketEvent:
+def create_ticket(
+    data: RfpTicketCreate,
+    session: Session = Depends(get_db),
+    auditor: Auditor = Depends(get_auditor),
+) -> RfpTicketEvent:
     """Registra una RFP válida: nace en `analyzing` y se notifica a los dashboards abiertos."""
-    return rfp.create_ticket(session, data)
+    ticket = rfp.create_ticket(session, data)
+    auditor.record("rfp_ticket.created", "rfp_ticket", ticket.ticket_id, department_id=RFP_DEPARTMENT)
+    return ticket
 
 
 @router.get("/tickets", response_model=list[RfpTicketEvent])

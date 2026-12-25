@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.access_catalog import MIN_RANK, Capability
 from app.auth_models import AssignmentUpdate, UserCreate, UserOut, UserUpdate
+from app.auditing import Auditor, get_auditor
 from app.database import departments_table, roles_table
 from app.deps import require_confirmation
 from app.permissions import ROLE_DENIED, Access, access_of, get_access, require
@@ -56,7 +57,11 @@ def _ensure_another_admin(user_id: str) -> None:
 
 
 @router.post("", response_model=UserOut, status_code=201)
-def register_user(payload: UserCreate, _access: Access = Depends(require(Capability.ADMINISTER))):
+def register_user(
+    payload: UserCreate,
+    _access: Access = Depends(require(Capability.ADMINISTER)),
+    auditor: Auditor = Depends(get_auditor),
+):
     """Alta de una persona del equipo, solo para admin: una cuenta da acceso a datos de
     clientes, proveedores e inventario. Empieza como empleado y sin departamento:
     se asignan en PATCH /users/{id}/assignment."""
@@ -67,6 +72,7 @@ def register_user(payload: UserCreate, _access: Access = Depends(require(Capabil
         raise HTTPException(
             status_code=409, detail="No se ha podido crear la cuenta con esos datos"
         ) from None
+    auditor.record("user.created", "user", user["id"])
     return _to_user_out(user)
 
 
@@ -87,7 +93,12 @@ def read_user(user_id: str, access: Access = Depends(get_access)):
 
 
 @router.put("/{user_id}", response_model=UserOut)
-def edit_user(user_id: str, payload: UserUpdate, access: Access = Depends(get_access)):
+def edit_user(
+    user_id: str,
+    payload: UserUpdate,
+    access: Access = Depends(get_access),
+    auditor: Auditor = Depends(get_auditor),
+):
     _ensure_self_or_admin(user_id, access)
     if ADMIN_ONLY_FIELDS & payload.model_fields_set and not access.can(Capability.ADMINISTER):
         raise HTTPException(status_code=403, detail=ROLE_DENIED)
@@ -101,13 +112,20 @@ def edit_user(user_id: str, payload: UserUpdate, access: Access = Depends(get_ac
         raise HTTPException(status_code=409, detail="No se ha podido actualizar el email") from None
     if user is None:
         raise _not_found()
+    # Qué campos, no sus valores: puede haber una contraseña
+    auditor.record(
+        "user.deactivated" if payload.is_active is False else "user.updated", "user", user_id,
+        department_id=user.get("department_id"), fields=sorted(payload.model_fields_set),
+    )
     return _to_user_out(user)
 
 
 @router.patch("/{user_id}/assignment", response_model=UserOut)
 def assign_user(
-    user_id: str, payload: AssignmentUpdate,
+    user_id: str,
+    payload: AssignmentUpdate,
     _access: Access = Depends(require(Capability.ADMINISTER)),
+    auditor: Auditor = Depends(get_auditor),
 ):
     """Cambia el rol, el departamento o los dos. Cambiar uno no toca el otro."""
     changes = payload.model_dump(exclude_unset=True)
@@ -119,9 +137,15 @@ def assign_user(
             _ensure_another_admin(user_id)
     if changes.get("department_id") and get_row(departments_table, changes["department_id"]) is None:
         raise HTTPException(status_code=422, detail="Ese departamento no existe")
-    user = assign(user_id, changes) if changes else get_user_by_id(user_id)
-    if user is None:
+    before = get_user_by_id(user_id)
+    user = assign(user_id, changes) if changes else before
+    if before is None or user is None:
         raise _not_found()
+    if changes:
+        auditor.record(
+            "user.assignment_changed", "user", user_id, department_id=user.get("department_id"),
+            before={key: before.get(key) for key in changes}, after=changes,
+        )
     return _to_user_out(user)
 
 
@@ -130,9 +154,10 @@ def assign_user(
     "/{user_id}", status_code=204,
     dependencies=[Depends(require(Capability.DELETE)), Depends(require_confirmation)],
 )
-def remove_user(user_id: str):
+def remove_user(user_id: str, auditor: Auditor = Depends(get_auditor)):
     """Borra el usuario y su perfil. Solo admin."""
     _ensure_another_admin(user_id)
     if not delete_user(user_id):
         raise _not_found()
+    auditor.record("user.deleted", "user", user_id)
     return Response(status_code=204)

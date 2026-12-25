@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.access_catalog import Capability
+from app.auditing import Auditor, get_auditor
 from app.database import departments_table, roles_table
 from app.permissions import require
 from app.services.access import DuplicateCodeError, create_row, get_row, list_rows, update_row
@@ -43,11 +44,19 @@ class RoleRead(RoleCreate):
     id: str
 
 
-def _create(table, data: BaseModel) -> dict:
+def _create(table, kind: str, data: BaseModel, auditor: Auditor) -> dict:
     try:
-        return create_row(table, data.model_dump())
+        row = create_row(table, data.model_dump())
     except DuplicateCodeError:
         raise HTTPException(status_code=409, detail="Ya existe ese código") from None
+    auditor.record(f"{kind}.created", kind, row["id"], **data.model_dump())
+    return row
+
+
+def _update(table, kind: str, row_id: str, data: BaseModel, auditor: Auditor) -> dict:
+    row = _or_404(update_row(table, row_id, data.model_dump()))
+    auditor.record(f"{kind}.updated", kind, row_id, **data.model_dump())
+    return row
 
 
 def _or_404(row: dict | None) -> dict:
@@ -62,8 +71,8 @@ def list_roles():
 
 
 @router.post("/roles", response_model=RoleRead, status_code=201)
-def create_role(data: RoleCreate):
-    return _create(roles_table, data)
+def create_role(data: RoleCreate, auditor: Auditor = Depends(get_auditor)):
+    return _create(roles_table, "role", data, auditor)
 
 
 @router.get("/roles/{row_id}", response_model=RoleRead)
@@ -72,10 +81,12 @@ def get_role(row_id: str):
 
 
 @router.put("/roles/{row_id}", response_model=RoleRead)
-def update_role(row_id: str, data: DepartmentUpdate):
+def update_role(
+    row_id: str, data: DepartmentUpdate, auditor: Auditor = Depends(get_auditor)
+):
     """Solo el nombre. Cambiar el rango cambiaría de golpe los permisos de todos los que lo
     tienen, y podría dejar el sistema sin ningún admin: para eso se crea otro rol."""
-    return _or_404(update_row(roles_table, row_id, data.model_dump()))
+    return _update(roles_table, "role", row_id, data, auditor)
 
 
 @router.get("/departments", response_model=list[DepartmentRead])
@@ -84,8 +95,8 @@ def list_departments():
 
 
 @router.post("/departments", response_model=DepartmentRead, status_code=201)
-def create_department(data: DepartmentCreate):
-    return _create(departments_table, data)
+def create_department(data: DepartmentCreate, auditor: Auditor = Depends(get_auditor)):
+    return _create(departments_table, "department", data, auditor)
 
 
 @router.get("/departments/{row_id}", response_model=DepartmentRead)
@@ -94,5 +105,7 @@ def get_department(row_id: str):
 
 
 @router.put("/departments/{row_id}", response_model=DepartmentRead)
-def update_department(row_id: str, data: DepartmentUpdate):
-    return _or_404(update_row(departments_table, row_id, data.model_dump()))
+def update_department(
+    row_id: str, data: DepartmentUpdate, auditor: Auditor = Depends(get_auditor)
+):
+    return _update(departments_table, "department", row_id, data, auditor)

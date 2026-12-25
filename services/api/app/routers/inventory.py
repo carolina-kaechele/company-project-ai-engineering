@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session
 
 from app.access_catalog import ASSET_DEPARTMENTS, Capability
+from app.auditing import Auditor, get_auditor
 from app.database import get_db
 from app.inventory_catalog import AssetCategory, Office
 from app.permissions import Access, require
@@ -32,11 +33,13 @@ router = APIRouter(
 )
 
 
-def _ensure_asset_department(access: Access, session: Session, asset_id: int) -> None:
-    """403 si el activo es de otro departamento. Si no existe, decide después el servicio."""
+def _asset_department(access: Access, session: Session, asset_id: int) -> str | None:
+    """El departamento del activo; 403 si es de otro. Si no existe, decide después el servicio."""
     asset = inventory.get_asset(session, asset_id)
-    if asset is not None:
-        access.ensure_department(ASSET_DEPARTMENTS[asset.category])
+    if asset is None:
+        return None
+    access.ensure_department(ASSET_DEPARTMENTS[asset.category])
+    return ASSET_DEPARTMENTS[asset.category]
 
 
 def _http(error: InventoryError) -> HTTPException:
@@ -60,13 +63,18 @@ def create_product(
     data: AssetCreate,
     session: Session = Depends(get_db),
     access: Access = Depends(require(Capability.CREATE)),
+    auditor: Auditor = Depends(get_auditor),
 ) -> AssetRead:
     """Registra un activo nuevo. Empieza con stock 0: solo sube con entradas."""
     access.ensure_department(ASSET_DEPARTMENTS[data.category])
     try:
-        return inventory.create_asset(session, data)
+        asset = inventory.create_asset(session, data)
     except InventoryError as error:
         raise _http(error) from None
+    auditor.record(
+        "asset.created", "asset", asset.id, department_id=ASSET_DEPARTMENTS[data.category], sku=asset.sku
+    )
+    return asset
 
 
 @router.get("/products/{asset_id}", response_model=AssetRead)
@@ -87,13 +95,17 @@ def create_inbound_order(
     data: AssetEntryCreate,
     session: Session = Depends(get_db),
     access: Access = Depends(require(Capability.CREATE)),
+    auditor: Auditor = Depends(get_auditor),
 ) -> AssetEntryRead:
     """Registra una entrega de activos (AssetEntry)."""
-    _ensure_asset_department(access, session, data.asset_id)
+    department_id = _asset_department(access, session, data.asset_id)
     try:
         entry = inventory.create_entry(session, data, user_uuid=access.user["id"])
     except InventoryError as error:
         raise _http(error) from None
+    auditor.record(
+        "asset.inbound", "asset", data.asset_id, department_id=department_id, quantity=data.quantity
+    )
     return AssetEntryRead.model_validate(entry, from_attributes=True)
 
 
@@ -102,13 +114,17 @@ def create_outbound_order(
     data: AssetExitCreate,
     session: Session = Depends(get_db),
     access: Access = Depends(require(Capability.CREATE)),
+    auditor: Auditor = Depends(get_auditor),
 ) -> AssetExitRead:
     """Registra una asignación o consumo (AssetExit). 400 si no hay stock suficiente."""
-    _ensure_asset_department(access, session, data.asset_id)
+    department_id = _asset_department(access, session, data.asset_id)
     try:
         exit_ = inventory.create_exit(session, data, user_uuid=access.user["id"])
     except InventoryError as error:
         raise _http(error) from None
+    auditor.record(
+        "asset.outbound", "asset", data.asset_id, department_id=department_id, quantity=data.quantity
+    )
     return AssetExitRead.model_validate(exit_, from_attributes=True)
 
 
