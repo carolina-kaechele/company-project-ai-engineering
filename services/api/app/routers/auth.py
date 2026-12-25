@@ -4,7 +4,7 @@ import logging
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 
-from app.auditing import Auditor, get_auditor, origin_of
+from app.auditing import Auditor, get_auditor
 from app.auth_models import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
@@ -17,9 +17,10 @@ from app.auth_models import (
     UserUpdate,
 )
 from app.config import settings
-from app.deps import get_current_user
+from app.deps import get_current_user, origin_of, too_many_requests
 from app.permissions import Access, get_access
-from app.security import create_access_token, verify_password
+from app.security import create_access_token
+from app.routers.users import ensure_current_password
 from app.services import audit
 from app.services.email import send_password_reset_email
 from app.services.login import password_login
@@ -29,6 +30,7 @@ from app.services.password_reset import (
     invalidate_reset_tokens,
 )
 from app.services.profiles import get_profile_by_user_id
+from app.services.rate_limit import recovery_limiter
 from app.services.users import STAFF, get_user_by_email, get_user_by_id, update_user
 
 logger = logging.getLogger(__name__)
@@ -75,9 +77,11 @@ def _start_password_reset(email: str) -> None:
 
 
 @router.post("/forgot-password", response_model=MessageOut)
-def forgot_password(data: ForgotPasswordRequest, background_tasks: BackgroundTasks):
-    """Siempre 200 con el mismo mensaje. Todo el trabajo va en segundo plano, así que
+def forgot_password(data: ForgotPasswordRequest, request: Request, background_tasks: BackgroundTasks):
+    """200 con el mismo mensaje, o 429 si se piden muchos, exista o no el email. Todo el trabajo va en segundo plano, así que
     ni la respuesta ni su tiempo delatan si el email está registrado."""
+    with too_many_requests():
+        recovery_limiter.check(origin_of(request), data.email)
     background_tasks.add_task(_start_password_reset, data.email)
     return MessageOut(message=FORGOT_PASSWORD_MESSAGE)
 
@@ -113,8 +117,7 @@ def change_password(
 
     Cierra las demás sesiones: todos los tokens anteriores dejan de valer. Quien la cambia
     recibe uno nuevo y sigue dentro."""
-    if not verify_password(data.current_password, current_user["hashed_password"]):
-        raise HTTPException(status_code=400, detail="La contraseña actual no es correcta")
+    ensure_current_password(current_user, data.current_password)
     user = update_user(current_user["id"], UserUpdate(password=data.new_password))
     auditor.record("auth.password_changed", "user", current_user["id"])
     # Un enlace de recuperación pedido antes ya no debe poder cambiarla

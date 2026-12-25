@@ -11,12 +11,9 @@ from typing import Any
 
 from fastapi import Depends, Request
 
+from app.deps import origin_of
 from app.permissions import Access, get_access
 from app.services import audit
-
-
-def origin_of(request: Request) -> str:
-    return request.client.host if request.client else "desconocido"
 
 
 @dataclass(frozen=True)

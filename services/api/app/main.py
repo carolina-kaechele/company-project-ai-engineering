@@ -1,12 +1,14 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.agent.graph import get_graph
+from app.body_limit import BodyLimitMiddleware
 from app.config import settings
 from app.database import create_db_and_tables
+from app.deps import limit_writes
 from app.errors import register_error_handlers
 from app.routers import (
     access,
@@ -42,6 +44,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Nexova API", version="0.1.0", lifespan=lifespan)
 # Antes de CORSMiddleware: así el 500 de los errores no controlados pasa por CORS
 register_error_handlers(app)
+# Después: por fuera de los manejadores, para cortar antes de leer nada
+app.add_middleware(BodyLimitMiddleware)
 
 # El backoffice (Next.js) corre en localhost:3000 durante el desarrollo
 app.add_middleware(
@@ -52,20 +56,18 @@ app.add_middleware(
     expose_headers=["Content-Disposition"],
 )
 
+# Sin sesión obligatoria, o con sus propios límites
 app.include_router(auth.router)
-app.include_router(users.router)
 app.include_router(candidates.router)
-app.include_router(access.router)
-app.include_router(internal_reports.router)
 app.include_router(audit.router)
-app.include_router(profiles.router)
-app.include_router(incidents.router)
-app.include_router(suppliers.router)
-app.include_router(inventory.router)
 app.include_router(knowledge.router)
 app.include_router(agent.router)
-app.include_router(rfp.router)
 app.include_router(chat.router)
+# El resto del backoffice: un tope de escrituras por usuario
+for backoffice in (
+    users, access, internal_reports, profiles, incidents, suppliers, inventory, rfp
+):
+    app.include_router(backoffice.router, dependencies=[Depends(limit_writes)])
 
 
 @app.get("/api/health")

@@ -40,17 +40,19 @@ _last_summaries: dict[str, dict] = {}
 
 
 @router.post("/analyze")
-async def analyze_incidents(
+def analyze_incidents(
     file: UploadFile = File(...), current_user: dict = Depends(get_current_user)
 ) -> dict:
+    # Sin async: leer y analizar un CSV grande tarda, y en el event loop pararía toda la API
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=415, detail="El fichero debe tener extensión .csv.")
 
-    content = await file.read()
-    if not content:
+    # El tamaño, antes de leerlo. El cuerpo entero ya lo limita app/body_limit.py
+    if not file.size:
         raise HTTPException(status_code=400, detail="El fichero está vacío.")
-    if len(content) > MAX_FILE_SIZE:
+    if file.size > MAX_FILE_SIZE:
         raise HTTPException(status_code=413, detail="El fichero supera el tamaño máximo de 50 MB.")
+    content = file.file.read()
 
     try:
         text = content.decode("utf-8-sig")

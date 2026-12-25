@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/federated-auth`_
+_Última actualización: 2026-12-25 · rama `feature/security-hardening`_
 
 ## Hecho
 
@@ -103,6 +103,7 @@ _Última actualización: 2026-12-25 · rama `feature/federated-auth`_
 - **Roles y permisos, rama `feature/roles-permissions`.** Rol (qué hace) y departamento (qué ve) independientes, en `app/access_catalog.py` y `app/permissions.py`. Notas internas (`/internal-reports`), página `/admin/acceso` y `uv run seed-access`. Los usuarios antiguos que no son admin quedan sin departamento hasta que se les asigne. Diseño: `docs/security/roles-and-departments.md`.
 - **Registro de auditoría, rama `feature/audit-log`.** Tabla `audit_log` de solo escritura (trigger + cadena de hashes), página `/auditoria`, `uv run seed-audit`. Pendiente: que el tracker (carpeta protegida) notifique los accesos a candidatos en `POST /audit/candidate-events`. Diseño: `docs/security/audit-log.md`.
 - **Login con LinkedIn para candidatos, rama `feature/federated-auth`.** Portal en `/candidatos` (backoffice), cuentas con `audience = candidate` sin acceso al panel, `uv run seed-candidates`. Pendiente: crear la app en LinkedIn y poner `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET`. Diseño: `docs/security/federated-auth.md`.
+- **Endurecimiento, rama `feature/security-hardening`.** Límites con 429 en login, recuperación y escrituras (`app/services/rate_limit.py`), tope de tamaño de las peticiones (`app/body_limit.py`), contraseña actual para cambiar las credenciales propias y rotación de `SECRET_KEY` con `SECRET_KEY_PREVIOUS`. Informe: `docs/security/hardening-report.md`.
 
 ## En curso / próximos pasos
 

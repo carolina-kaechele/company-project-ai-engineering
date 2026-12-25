@@ -19,6 +19,9 @@ class Settings(BaseSettings):
 
     # Obligatoria: sin valor por defecto, la API no arranca si falta
     SECRET_KEY: str
+    # Solo mientras se rota la clave: la anterior sigue validando las sesiones ya abiertas, pero
+    # no firma nada (docs/security/secret-rotation.md)
+    SECRET_KEY_PREVIOUS: str | None = None
     # Inventario (Hito 5): cadena PostgreSQL de Supabase (Transaction pooler, URI).
     # Obligatoria como SECRET_KEY: sin ella la API no arranca
     DATABASE_URL: str
@@ -47,12 +50,16 @@ class Settings(BaseSettings):
     # backoffice añaden su propio puerto
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:3001"]
 
-
-    @field_validator("SECRET_KEY")
+    @field_validator("SECRET_KEY_PREVIOUS", mode="before")
     @classmethod
-    def _hard_to_guess(cls, value: str) -> str:
+    def _empty_is_none(cls, value: str | None) -> str | None:
+        return value or None
+
+    @field_validator("SECRET_KEY", "SECRET_KEY_PREVIOUS")
+    @classmethod
+    def _hard_to_guess(cls, value: str | None) -> str | None:
         """Quien adivine esta clave firma tokens de cualquier usuario, también de un admin."""
-        if len(value) < 32 or len(set(value)) < 10:
+        if value is not None and (len(value) < 32 or len(set(value)) < 10):
             raise ValueError("SECRET_KEY es demasiado débil. Genera una con: openssl rand -hex 32")
         return value
 

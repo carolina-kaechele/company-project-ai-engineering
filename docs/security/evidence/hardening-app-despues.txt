@@ -1,0 +1,19 @@
+test_h1_probar_contrasenas_sin_fin_acaba_en_429[/auth/login] PASSED
+test_h1_probar_contrasenas_sin_fin_acaba_en_429[/candidates/login] PASSED
+test_h1_el_429_dice_cuando_volver PASSED
+test_h1_probar_una_contrasena_en_muchas_cuentas_tambien_se_corta PASSED
+test_h1_entrar_bien_no_gasta_intentos PASSED
+test_h2_no_se_puede_inundar_un_buzon PASSED
+test_h2_el_limite_no_delata_si_el_email_existe PASSED
+test_h3_con_solo_el_token_no_se_puede_quedar_la_cuenta[change0] PASSED
+test_h3_con_solo_el_token_no_se_puede_quedar_la_cuenta[change1] PASSED
+test_h3_con_la_contrasena_actual_si PASSED
+test_h3_tampoco_adivinando_la_contrasena_actual PASSED
+test_h4_un_desconocido_no_puede_llenar_la_memoria PASSED
+test_h4_tampoco_sin_declarar_el_tamano PASSED
+test_h4_analizar_un_csv_no_para_la_api PASSED
+test_las_escrituras_tienen_limite_y_las_lecturas_no PASSED
+test_crear_cuentas_de_candidato_en_serie_se_corta PASSED
+test_rotar_la_clave_no_cierra_las_sesiones_abiertas PASSED
+test_sin_clave_anterior_solo_vale_la_actual PASSED
+======================== 18 passed, 1 warning in 40.17s ========================

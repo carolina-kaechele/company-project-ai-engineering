@@ -12,16 +12,17 @@ from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.access_catalog import CANDIDATES_DEPARTMENT, Capability
-from app.auditing import Auditor, get_auditor, origin_of
+from app.auditing import Auditor, get_auditor
 from app.auth_models import Email, Password, Token, UserCreate
 from app.config import settings
-from app.deps import get_current_candidate
+from app.deps import get_current_candidate, limit_origin, origin_of
 from app.errors import ApiError
 from app.permissions import require_in
 from app.security import create_access_token
 from app.services import audit, federated, linkedin
 from app.services.login import password_login
 from app.services.profiles import get_profile_by_user_id
+from app.services.rate_limit import oauth_limiter, signup_limiter
 from app.services.users import (
     CANDIDATE,
     EmailAlreadyExistsError,
@@ -77,7 +78,10 @@ class OAuthCallback(_Input):
 # --- Cuenta ----------------------------------------------------------------------------------
 
 
-@router.post("/register", response_model=Token, status_code=201)
+@router.post(
+    "/register", response_model=Token, status_code=201,
+    dependencies=[Depends(limit_origin(signup_limiter))],
+)
 def register(data: CandidateRegister, request: Request) -> Token:
     try:
         user = create_user(UserCreate(**data.model_dump()), audience=CANDIDATE)
@@ -141,12 +145,18 @@ def unlink(request: Request, candidate: dict = Depends(get_current_candidate)) -
 # --- Entrar: solo si ya está vinculado ------------------------------------------------------------
 
 
-@router.post("/login/linkedin/start", response_model=AuthorizationStart)
+@router.post(
+    "/login/linkedin/start", response_model=AuthorizationStart,
+    dependencies=[Depends(limit_origin(oauth_limiter))],
+)
 def start_login() -> AuthorizationStart:
     return _start("login", None)
 
 
-@router.post("/login/linkedin/callback", response_model=Token)
+@router.post(
+    "/login/linkedin/callback", response_model=Token,
+    dependencies=[Depends(limit_origin(oauth_limiter))],
+)
 def finish_login(data: OAuthCallback, request: Request) -> Token:
     identity = _identity(data, "login", None)
     linked = federated.find(PROVIDER, identity.provider_user_id)
