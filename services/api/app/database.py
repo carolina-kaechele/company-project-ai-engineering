@@ -1,7 +1,8 @@
 """Las dos bases de datos de la API.
 
 - TinyDB (local): autenticación (usuarios, perfiles, tokens), proveedores e incidencias.
-- Supabase (PostgreSQL, vía SQLModel): inventario (Asset, AssetEntry, AssetExit).
+- Supabase (PostgreSQL, vía SQLModel): inventario (Asset, AssetEntry, AssetExit)
+  y tickets de RFP (Rfp, RfpTicket).
 
 Ninguna tabla de usuarios se replica en Supabase: las órdenes guardan el UUID del
 usuario de TinyDB en `user_uuid`.
@@ -128,9 +129,9 @@ engine = _build_engine(settings.DATABASE_URL)
 
 
 def create_db_and_tables() -> None:
-    """Crea en Supabase las tablas de inventario que aún no existan (no borra nada)."""
+    """Crea en Supabase las tablas que aún no existan (no borra nada)."""
     # Importar los modelos los registra en SQLModel.metadata
-    from app import models  # noqa: F401
+    from app import models, rfp_models  # noqa: F401
 
     SQLModel.metadata.create_all(engine)
 
