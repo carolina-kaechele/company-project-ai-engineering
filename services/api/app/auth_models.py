@@ -38,6 +38,8 @@ class UserCreate(BaseModel):
 class UserUpdate(BaseModel):
     """Entrada de PUT /users/{id}. Solo un admin puede cambiar is_active."""
     model_config = ConfigDict(extra="forbid")
+    # Obligatoria para cambiar tu propio email o contraseña. No se guarda
+    current_password: str | None = Field(default=None, exclude=True)
     email: Email | None = None
     password: Password | None = None
     is_active: bool | None = None

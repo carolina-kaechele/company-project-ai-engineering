@@ -17,7 +17,8 @@ def test_update_to_taken_email_is_neutral_409(client, auth_headers, register_use
     register_user(**OTHER)
     owner_id = get_user_by_email(OWNER["email"])["id"]
 
-    res = client.put(f"/users/{owner_id}", json={"email": OTHER["email"]}, headers=auth_headers)
+    body = {"email": OTHER["email"], "current_password": OWNER["password"]}
+    res = client.put(f"/users/{owner_id}", json=body, headers=auth_headers)
     assert res.status_code == 409
     assert res.json() == {"detail": "No se ha podido actualizar el email"}
     assert OTHER["email"] not in res.text

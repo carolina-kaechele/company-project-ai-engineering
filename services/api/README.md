@@ -217,6 +217,7 @@ Se leen de `services/api/.env` (funciona desde cualquier directorio de arranque)
 | Variable                      | Obligatoria | Valor por defecto | Descripción                          |
 | ----------------------------- | ----------- | ----------------- | ------------------------------------ |
 | `SECRET_KEY`                  | Sí          | —                 | Clave con la que se firman los JWT. Mínimo 32 caracteres; si es débil, la API no arranca |
+| `SECRET_KEY_PREVIOUS`         | No          | —                 | La clave anterior, solo mientras se rota. Ver `docs/security/secret-rotation.md` |
 | `DATABASE_URL`                | Sí          | —                 | URI de Supabase (Transaction pooler) para el inventario. Ver "Inventario" |
 | `ALGORITHM`                   | No          | `HS256`           | Algoritmo de firma                   |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | No          | `30`              | Minutos de validez del token         |
@@ -267,7 +268,7 @@ El token caduca a los `ACCESS_TOKEN_EXPIRE_MINUTES` minutos; después hay que vo
 | GET      | `/users`                           | Protegida, **solo admin**                        |
 | GET      | `/users/{user_id}`                 | Protegida, el propio usuario o admin             |
 | PUT      | `/users/{user_id}`                 | Protegida, el propio usuario o admin (*)         |
-| DELETE   | `/users/{user_id}`                 | Protegida, el propio usuario o admin             |
+| DELETE   | `/users/{user_id}`                 | Protegida, **solo admin**, con `?confirm=true`   |
 | GET, PUT | `/profiles/me`                     | Protegida, solo el propio perfil                 |
 | POST     | `/api/incidents/analyze`           | Protegida                                        |
 | GET      | `/api/incidents/results/export`    | Protegida                                        |
@@ -280,7 +281,9 @@ El token caduca a los `ACCESS_TOKEN_EXPIRE_MINUTES` minutos; después hay que vo
 | PATCH    | `/suppliers/{supplier_id}/rate`    | Protegida                                        |
 | PATCH    | `/suppliers/{supplier_id}/status`  | Protegida                                        |
 
-(*) Solo un admin puede cambiar `role` o `is_active`.
+(*) Solo un admin puede cambiar `is_active`. Para cambiar tu propio email o contraseña hace falta `current_password`.
+
+Los logins, la recuperación de contraseña y las escrituras tienen límite: 429 con `Retry-After`. Ver `docs/security/hardening-report.md`.
 
 ### Errores de autenticación
 

@@ -1,0 +1,7 @@
+== Antes
+Analizar un CSV de 44 MB: 200. Peor espera de otra persona mientras tanto: 1.53 s
+Desconocido envía 200 MB: 422. Memoria máxima de la API: 571 → 934 MB
+
+== Después
+Analizar un CSV de 44 MB: 200. Peor espera de otra persona mientras tanto: 0.19 s
+Desconocido envía 200 MB: 413. Memoria máxima de la API: 572 → 572 MB

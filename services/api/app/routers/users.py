@@ -5,9 +5,12 @@ from app.access_catalog import MIN_RANK, Capability
 from app.auth_models import AssignmentUpdate, UserCreate, UserOut, UserUpdate
 from app.auditing import Auditor, get_auditor
 from app.database import departments_table, roles_table
-from app.deps import require_confirmation
+from app.deps import require_confirmation, too_many_requests
 from app.permissions import ROLE_DENIED, Access, access_of, get_access, require
 from app.services.access import get_row
+from app.security import verify_password
+from app.services.password_reset import invalidate_reset_tokens
+from app.services.rate_limit import password_check_limiter
 from app.services.users import (
     EmailAlreadyExistsError,
     assign,
@@ -23,6 +26,8 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 # Campos que solo un admin puede modificar
 ADMIN_ONLY_FIELDS = {"is_active"}
+# Con cualquiera de los dos se entra en la cuenta: el email recibe los enlaces de recuperación
+CREDENTIAL_FIELDS = {"email", "password"}
 
 
 def _to_user_out(doc: dict) -> UserOut:
@@ -51,6 +56,16 @@ def _not_found() -> HTTPException:
 def _ensure_self_or_admin(user_id: str, access: Access) -> None:
     if access.user["id"] != user_id and not access.can(Capability.ADMINISTER):
         raise HTTPException(status_code=403, detail=ROLE_DENIED)
+
+
+def ensure_current_password(user: dict, current_password: str | None) -> None:
+    """400 si no es la contraseña actual, 429 si se está adivinando. El token no basta: puede
+    ser robado."""
+    with too_many_requests():
+        password_check_limiter.hit(user["id"])
+    if not verify_password(current_password or "", user["hashed_password"]):
+        raise HTTPException(status_code=400, detail="La contraseña actual no es correcta")
+    password_check_limiter.forgive(user["id"])
 
 
 def _ensure_another_admin(user_id: str) -> None:
@@ -109,6 +124,9 @@ def edit_user(
     _ensure_self_or_admin(user_id, access)
     if ADMIN_ONLY_FIELDS & payload.model_fields_set and not access.can(Capability.ADMINISTER):
         raise HTTPException(status_code=403, detail=ROLE_DENIED)
+    changes_credentials = CREDENTIAL_FIELDS & payload.model_fields_set
+    if changes_credentials and access.user["id"] == user_id:
+        ensure_current_password(access.user, payload.current_password)
     if payload.is_active is False:
         _ensure_another_admin(user_id)
 
@@ -119,10 +137,13 @@ def edit_user(
         raise HTTPException(status_code=409, detail="No se ha podido actualizar el email") from None
     if user is None:
         raise _not_found()
+    if changes_credentials:
+        # Un enlace pedido antes, quizá al email anterior, ya no debe servir
+        invalidate_reset_tokens(user_id)
     # Qué campos, no sus valores: puede haber una contraseña
     auditor.record(
         "user.deactivated" if payload.is_active is False else "user.updated", "user", user_id,
-        department_id=user.get("department_id"), fields=sorted(payload.model_fields_set),
+        department_id=user.get("department_id"), fields=sorted(payload.model_fields_set - {"current_password"}),
     )
     return _to_user_out(user)
 

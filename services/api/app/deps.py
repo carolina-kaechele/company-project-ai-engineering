@@ -1,10 +1,13 @@
 """Dependencias de autenticación y autorización para los routers."""
-from fastapi import Depends, HTTPException
+from collections.abc import Callable
+from contextlib import contextmanager
+
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 
-from app.config import settings
-from app.services.rate_limit import RateLimitExceeded, llm_limiter
+from app.security import decode_access_token
+from app.services.rate_limit import RateLimitExceeded, RateLimiter, llm_limiter, write_limiter
 from app.services.users import get_user_by_id, is_candidate
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
@@ -19,14 +22,7 @@ def get_account(token: str = Depends(oauth2_scheme)) -> dict:
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        # JWTError incluye ExpiredSignatureError (token caducado).
-        # require_exp: python-jose acepta por defecto un token sin "exp", que no caducaría nunca
-        payload = jwt.decode(
-            token,
-            settings.SECRET_KEY,
-            algorithms=[settings.ALGORITHM],
-            options={"require_exp": True},
-        )
+        payload = decode_access_token(token)
     except JWTError:
         raise credentials_error from None
 
@@ -61,17 +57,45 @@ def token_expiry(token: str) -> float:
     return float(jwt.get_unverified_claims(token)["exp"])
 
 
-def limit_llm(current_user: dict = Depends(get_current_user)) -> dict:
-    """Para los endpoints que llaman a un modelo: 429 si el usuario supera el límite."""
+@contextmanager
+def too_many_requests(message: str = "Demasiados intentos. Espera un momento y vuelve a probar."):
+    """Un límite superado sale como 429, con Retry-After en segundos."""
     try:
-        llm_limiter.hit(current_user["id"])
+        yield
     except RateLimitExceeded as error:
         raise HTTPException(
-            status_code=429,
-            detail="Has hecho demasiadas preguntas seguidas. Espera un momento.",
-            headers={"Retry-After": str(error.retry_after)},
+            status_code=429, detail=message, headers={"Retry-After": str(error.retry_after)}
         ) from None
+
+
+def origin_of(request: Request) -> str:
+    """La IP de la conexión. X-Forwarded-For lo escribe quien llama: solo uvicorn decide si
+    fiarse de él (--forwarded-allow-ips)."""
+    return request.client.host if request.client else "desconocido"
+
+
+def limit_origin(limiter: RateLimiter) -> Callable[[Request], None]:
+    """Dependencia para los endpoints sin sesión: un límite por origen."""
+
+    def dependency(request: Request) -> None:
+        with too_many_requests():
+            limiter.hit(origin_of(request))
+
+    return dependency
+
+
+def limit_llm(current_user: dict = Depends(get_current_user)) -> dict:
+    """Para los endpoints que llaman a un modelo: 429 si el usuario supera el límite."""
+    with too_many_requests("Has hecho demasiadas preguntas seguidas. Espera un momento."):
+        llm_limiter.hit(current_user["id"])
     return current_user
+
+
+def limit_writes(request: Request, current_user: dict = Depends(get_current_user)) -> None:
+    """Para los routers del backoffice: límite por usuario en todo lo que no sea leer."""
+    if request.method not in ("GET", "HEAD"):
+        with too_many_requests("Has hecho demasiados cambios seguidos. Espera un momento."):
+            write_limiter.hit(current_user["id"])
 
 
 def require_confirmation(confirm: bool = False) -> None:

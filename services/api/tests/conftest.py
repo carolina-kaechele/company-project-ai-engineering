@@ -37,7 +37,7 @@ from app.access_catalog import Department, Role  # noqa: E402
 from app.auth_models import UserCreate  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services.access import ensure_access_data  # noqa: E402
-from app.services.rate_limit import llm_limiter  # noqa: E402
+from app.services.rate_limit import ALL_LIMITERS  # noqa: E402
 from app.services.users import create_user  # noqa: E402
 
 CSV_PATH = REPO_ROOT / "scripts" / "incidents-nexova.csv"
@@ -50,7 +50,8 @@ def clean_db():
         db.drop_tables()
     ensure_access_data()
     database.create_db_and_tables()
-    llm_limiter.reset()
+    for limiter in ALL_LIMITERS:
+        limiter.reset()
     yield
     SQLModel.metadata.drop_all(database.engine)
 
