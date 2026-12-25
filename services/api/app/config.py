@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     LINKEDIN_TOKEN_URL: str = "https://www.linkedin.com/oauth/v2/accessToken"
     LINKEDIN_USERINFO_URL: str = "https://api.linkedin.com/v2/userinfo"
 
+    # Servidor MCP (mcps/company-tools). Esta API emite sus tokens y el agente es su cliente
+    OAUTH_ISSUER: str = "http://localhost:8000"
+    MCP_URL: str = "http://localhost:8010/mcp"
+    # Para quién son los tokens (`aud`): la dirección con la que se anuncia el servidor
+    MCP_RESOURCE: str = "http://localhost:8010/mcp"
+
     # Orígenes permitidos por CORS (en .env, como lista JSON). Los tests e2e del
     # backoffice añaden su propio puerto
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:3001"]

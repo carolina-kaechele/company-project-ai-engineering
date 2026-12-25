@@ -8,3 +8,9 @@ Each subfolder inside `mcps/` must correspond to **one specific MCP server** (fo
 - **Recommendation**: document the tools and resources exposed by each MCP server.
 
 > _Spanish version: [README.es.md](./README.es.md)._
+
+## Servers
+
+| Server | Port | What it exposes |
+|---|---|---|
+| [`company-tools`](./company-tools/README.md) | 8010 | Tickets (create, query, change status) and inventory (read-only), behind OAuth |

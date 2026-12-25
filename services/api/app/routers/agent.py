@@ -16,7 +16,7 @@ from app.agent.traces import load_trace
 from app.access_catalog import Capability
 from app.database import get_db
 from app.deps import limit_llm
-from app.permissions import Access, access_of, get_access, require
+from app.permissions import Access, get_access, require
 
 router = APIRouter(prefix="/agent", tags=["agent"])
 
@@ -36,7 +36,7 @@ class AgentAnswer(BaseModel):
 @router.post("/query", response_model=AgentAnswer)
 def agent_query(body: AgentQuery, current_user: dict = Depends(limit_llm)) -> AgentAnswer:
     try:
-        trace = run_agent(body.question, user_id=current_user["id"], sees=access_of(current_user).sees)
+        trace = run_agent(body.question, user=current_user)
     except AgentRunError as error:
         raise HTTPException(
             status_code=503, detail=f"{UNAVAILABLE} (referencia: {error.run_id})"

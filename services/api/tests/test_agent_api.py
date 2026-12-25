@@ -52,8 +52,8 @@ def test_el_trace_de_otra_persona_es_404(client, auth_headers, register_user):
     assert client.get(f"/agent/runs/{run_id}", headers=other).status_code == 404
 
 
-def test_consulta_un_ticket_real_del_gestor(client, auth_headers, seed_report):
-    """De extremo a extremo: endpoint → grafo → servicio de incidencias → TinyDB."""
+def test_consulta_un_ticket_real_del_gestor(client, auth_headers, seed_report, mcp_server):
+    """De extremo a extremo: endpoint → grafo → servidor MCP → API de incidencias → TinyDB."""
     created = client.post("/api/incidents", headers=auth_headers, json={
         "title": "VPN caída", "description": "Sin acceso", "category": "technical_failure",
         "origin": "internal", "branch": "miami_office",

@@ -26,6 +26,8 @@ dependencies = [
     "langgraph>=1.3.6",
     "langgraph-checkpoint-sqlite>=3.2.0",
     "httpx>=0.29.0",
+    "mcp<2",
+    "langchain-mcp-adapters>=0.3.1",
 ]
 
 [project.scripts]
@@ -35,6 +37,7 @@ seed-inventory = "app.seed_inventory:main"
 seed-access = "app.seed_access:main"
 seed-audit = "app.seed_audit:main"
 seed-candidates = "app.seed_candidates:main"
+setup-mcp = "app.setup_mcp:main"
 
 [tool.setuptools]
 packages = ["app", "app.agent", "app.routers", "app.services"]

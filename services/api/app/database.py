@@ -81,6 +81,9 @@ departments_table = auth_db.table("departments")
 # Cuentas externas vinculadas a un candidato y estados de OAuth (services/federated.py)
 federated_identities_table = auth_db.table("federated_identities")
 oauth_states_table = auth_db.table("oauth_states")
+# Emisor OAuth del servidor MCP (services/oauth.py): clientes (secreto como hash) y clave de firma
+oauth_clients_table = auth_db.table("oauth_clients")
+oauth_keys_table = auth_db.table("oauth_keys")
 # Tokens de recuperación de contraseña: user_id, token_hash (sha256), expires_at, used_at
 password_reset_tokens_table = auth_db.table("password_reset_tokens")
 

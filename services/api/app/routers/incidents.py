@@ -19,6 +19,7 @@ from app.services.incidents import (
     get_valid_incident,
     incidents_summary,
     list_incidents,
+    resolve_ticket_id,
 )
 from incidents_core.analysis import analyze_rows
 from incidents_core.constants import RULES
@@ -142,8 +143,9 @@ def read_summary(access: Access = Depends(require(Capability.READ))) -> dict:
 
 @router.get("/{incident_id}", response_model=Incident)
 def read_incident(incident_id: str, access: Access = Depends(require(Capability.READ))):
-    """Un registro corrupto se trata como inexistente (404), como en el listado."""
-    incident = get_valid_incident(incident_id)
+    """Por su id o por el número del CSV (NXV-000482). Un registro corrupto se trata como
+    inexistente (404), como en el listado."""
+    incident = get_valid_incident(resolve_ticket_id(incident_id))
     if incident is None:
         raise _not_found()
     access.ensure_department(department_of(incident))
@@ -158,6 +160,7 @@ def update_status(
     auditor: Auditor = Depends(get_auditor),
 ):
     """Solo transiciones de ALLOWED_TRANSITIONS. Actualiza updated_at."""
+    incident_id = resolve_ticket_id(incident_id)
     current = get_incident(incident_id)
     if current is None:
         raise _not_found()

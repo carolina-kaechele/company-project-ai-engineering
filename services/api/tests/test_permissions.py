@@ -184,7 +184,7 @@ def test_las_rfp_son_de_ventas(client, team):
         assert client.get(path, headers=team["javier"]).status_code == 403
 
 
-def test_el_agente_no_ensena_lo_que_la_persona_no_puede_ver(client, team, login_as, monkeypatch):
+def test_el_agente_no_ensena_lo_que_la_persona_no_puede_ver(client, team, login_as, monkeypatch, mcp_server):
     monkeypatch.setattr(planner, "ask_model", lambda q: '{"sources": ["incidents"]}')
     support = login_as("soporte@example.com", department=Department.CUSTOMER_SUPPORT)
     ticket = client.post("/api/incidents", json=INCIDENT, headers=support).json()["id"]

@@ -93,13 +93,13 @@ def choose_sources(state: AgentState) -> AgentState:
 
 
 def query_incidents(state: AgentState, config: RunnableConfig) -> AgentState:
-    result = lookup_tickets(TicketQuery(**state["ticket_query"]), config["configurable"]["sees"])
+    result = lookup_tickets(TicketQuery(**state["ticket_query"]), config["configurable"]["mcp_token"])
     return {**_done(state, "incidents"), "tool_result": {"tool": "incidents", **result.model_dump(mode="json")}}
 
 
 def query_inventory(state: AgentState, config: RunnableConfig) -> AgentState:
     result = lookup_inventory(
-        InventoryQuery(**state["inventory_query"]), config["configurable"]["sees"]
+        InventoryQuery(**state["inventory_query"]), config["configurable"]["mcp_token"]
     )
     return {**_done(state, "inventory"), "tool_result": {"tool": "inventory", **result.model_dump(mode="json")}}
 

@@ -83,10 +83,12 @@ password_check_limiter = RateLimiter(limit=5, window_seconds=15 * MINUTE)
 # Sin sesión y escriben en la base de datos, por origen
 signup_limiter = RateLimiter(limit=10, window_seconds=HOUR)
 oauth_limiter = RateLimiter(limit=20, window_seconds=MINUTE)
+# Secretos de clientes OAuth que no aciertan
+client_limiter = AttemptLimiter(per_target=10, per_origin=100, window_seconds=15 * MINUTE)
 # Cualquier POST, PUT, PATCH o DELETE del backoffice, por usuario
 write_limiter = RateLimiter(limit=60, window_seconds=MINUTE)
 
 ALL_LIMITERS = (
     llm_limiter, login_limiter, recovery_limiter, password_check_limiter, signup_limiter,
-    oauth_limiter, write_limiter,
+    oauth_limiter, client_limiter, write_limiter,
 )

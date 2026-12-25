@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { API_PORT, LINKEDIN_PORT, WEB_URL } from "./ports.mjs";
+import { API_PORT, API_URL, LINKEDIN_PORT, MCP_PORT, WEB_URL } from "./ports.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..", "..");
@@ -19,6 +19,9 @@ const dataDir = path.join(tmpdir(), "nexova-backoffice-e2e");
 rmSync(dataDir, { recursive: true, force: true });
 mkdirSync(dataDir, { recursive: true });
 
+const MCP_URL = `http://localhost:${MCP_PORT}/mcp`;
+const MCP_SECRET = "e2e-mcp-solo-para-tests";
+
 const env = {
   ...process.env,
   NEXOVA_DATA_DIR: dataDir,
@@ -26,6 +29,9 @@ const env = {
   SECRET_KEY: "e2e-secret-key-solo-para-tests-0001",
   CORS_ORIGINS: JSON.stringify([WEB_URL]),
   RESEND_API_KEY: "",
+  OAUTH_ISSUER: API_URL,
+  MCP_URL,
+  MCP_RESOURCE: MCP_URL,
   LINKEDIN_CLIENT_ID: "e2e",
   LINKEDIN_CLIENT_SECRET: "e2e",
   OAUTH_REDIRECT_URI: `${WEB_URL}/auth/callback/linkedin`,
@@ -61,6 +67,8 @@ const admin = spawnSync(
       "create_user(UserCreate(email='e2e-admin@example.com', password='Password123'), role=Role.ADMIN, department=Department.TECHNOLOGY)",
       "ensure_access_data()",
       "create_user(UserCreate(email='e2e-soporte@example.com', password='Password123'), department=Department.CUSTOMER_SUPPORT)",
+      `import sys; sys.path.insert(0, ${JSON.stringify(path.join(repoRoot, "scripts"))})`,
+      `import local_mcp; local_mcp.register_server(${JSON.stringify(MCP_SECRET)})`,
       "create_user(UserCreate(email='e2e@example.com', password='Password123'), role=Role.ADMIN, department=Department.TECHNOLOGY)",
     ].join("; "),
   ],
@@ -102,7 +110,27 @@ const api = spawn(
   ],
   { cwd: apiDir, env: { ...env, OFFLINE_TOKEN_DELAY: "0.05" }, stdio: "inherit" },
 );
+
+// El agente consulta tickets e inventario por el servidor MCP. Espera él solo a que la API arranque
+const mcp = spawn(
+  "uv",
+  ["run", "--project", path.join(repoRoot, "mcps", "company-tools"), "nexova-mcp"],
+  {
+    env: {
+      ...process.env,
+      NEXOVA_API_URL: API_URL,
+      MCP_RESOURCE: MCP_URL,
+      MCP_CLIENT_SECRET: MCP_SECRET,
+      PORT: String(MCP_PORT),
+    },
+    stdio: "ignore",
+  },
+);
+mcp.on("error", () => console.error("No se ha podido arrancar el servidor MCP."));
 api.on("exit", (code) => process.exit(code ?? 0));
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => api.kill(signal));
+  process.on(signal, () => {
+    mcp.kill(signal);
+    api.kill(signal);
+  });
 }

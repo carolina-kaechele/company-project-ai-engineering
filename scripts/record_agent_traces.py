@@ -6,6 +6,7 @@ Desde la raíz del monorepo:
     uv run --project services/api python scripts/record_agent_traces.py --live   # modelo real
 
 Sin red usa data/eval/offline_backend.py: documentos reales, respuesta literal del corpus.
+Los tickets y el inventario salen siempre del servidor MCP de verdad (scripts/local_mcp.py).
 Con --live hacen falta GEEKS_LLM_API_KEY y Qdrant indexado (como en recall_at_3.py).
 Los evals pasan igual sobre unos u otros: el campo "backend" dice cuáles son.
 """
@@ -17,6 +18,7 @@ import tempfile
 from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import patch
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "services" / "api"), str(ROOT / "scripts")]
@@ -53,8 +55,8 @@ def seed(root: Path) -> None:
         seed_inventory.run(session, user_uuid="record-agent-traces")
 
 
-def service_down(_incident_id):
-    raise ConnectionError("gestor de incidencias caído (simulado para el eval)")
+async def service_down(*_):
+    raise ConnectionError("servidor MCP caído (simulado para el eval)")
 
 
 def main() -> None:
@@ -63,27 +65,40 @@ def main() -> None:
     live = parser.parse_args().live
 
     # Todo temporal: grabar no toca Supabase, TinyDB ni los traces de desarrollo
+    import local_mcp
+
     os.environ["DATABASE_URL"] = "sqlite://"
+    os.environ.update(local_mcp.ENV)
     os.environ.setdefault("SECRET_KEY", "clave-solo-para-grabar-traces-0001")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         os.environ["NEXOVA_DATA_DIR"] = folder
         from langgraph.checkpoint.memory import InMemorySaver
 
         from app import database
+        from app.access_catalog import Role
         from app.agent import tools
         from app.agent.graph import build_graph
         from app.agent.runner import run_agent
+        from app.auth_models import UserCreate
+        from app.services.access import ensure_access_data
+        from app.services.users import create_user
         from data.eval.offline_backend import offline
         from data.process.rag import close_qdrant_client
 
+        ensure_access_data()
         seed(ROOT)
+        local_mcp.register_server()
+        user = create_user(
+            UserCreate(email="traces@example.com", password=uuid4().hex), role=Role.ADMIN
+        )
         graph = build_graph(InMemorySaver())
         OUTPUT.mkdir(parents=True, exist_ok=True)
-        with nullcontext() if live else offline():
+        with local_mcp.local_mcp(), nullcontext() if live else offline():
             for name, question in CASES.items():
                 down = name == "tool-ticket-service-down"
-                with patch.object(tools, "get_valid_incident", service_down) if down else nullcontext():
-                    trace = run_agent(question, graph=graph, sees=lambda _department: True)
+                with patch.object(tools, "_call", service_down) if down else nullcontext():
+                    trace = run_agent(question, graph=graph, user=user)
+                trace["user_id"] = None  # cambia en cada grabación
                 trace = {"case": name, "backend": "live" if live else "offline", **trace}
                 (OUTPUT / f"{name}.json").write_text(
                     json.dumps(trace, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

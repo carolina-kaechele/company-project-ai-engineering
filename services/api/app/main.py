@@ -21,6 +21,7 @@ from app.routers import (
     internal_reports,
     inventory,
     knowledge,
+    oauth,
     profiles,
     rfp,
     suppliers,
@@ -58,6 +59,7 @@ app.add_middleware(
 
 # Sin sesión obligatoria, o con sus propios límites
 app.include_router(auth.router)
+app.include_router(oauth.router)
 app.include_router(candidates.router)
 app.include_router(audit.router)
 app.include_router(knowledge.router)
