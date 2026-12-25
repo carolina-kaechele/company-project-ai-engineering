@@ -12,7 +12,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 from tinydb import Query
 
-from app.database import incidents_table
+from app.database import incident_seed_log_table, incidents_table
 from app.incident_models import Incident, IncidentCreate
 from incidents_core.incident_model import (
     ALLOWED_TRANSITIONS,
@@ -155,3 +155,10 @@ def change_status(incident_id: str, new_status: str) -> dict | None:
         incidents_table.update({"status": new_status, "updated_at": _now()}, I.id == incident_id)
 
     return get_incident(incident_id)
+
+
+def resolve_ticket_id(ticket_id: str) -> str:
+    """Id de la incidencia a partir del ticket_id del CSV (NXV-000482), que el seed guarda en
+    incident_seed_log. Si no está ahí, se devuelve igual: ya es el uuid de la incidencia."""
+    log = incident_seed_log_table.get(I.ticket_id == ticket_id)
+    return log["incident_id"] if log is not None else ticket_id

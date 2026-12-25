@@ -2,32 +2,51 @@
 
 `retrieve` y `generate` llaman por separado a rag.retrieve() y rag.generate_answer().
 Nunca a rag.query(), que volvería a recuperar y escondería el flujo en un solo paso.
+
+Las respuestas con datos de una tool se redactan con plantillas, no con el modelo: el
+estado de un ticket o un stock se copian tal cual y no se pueden inventar.
 """
-import sys
-from pathlib import Path
+from datetime import datetime
 
-from app.agent.state import AgentState
-
-# services/api/app/agent/nodes.py → raíz del monorepo (para importar data/)
-_REPO_ROOT = Path(__file__).resolve().parents[4]
-if str(_REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(_REPO_ROOT))
-
-from data.pipelines import rag  # noqa: E402
+from app.agent.planner import make_plan, rag_part
+from app.agent.rag_import import rag
+from app.agent.state import AgentState, Outcome, Source
+from app.agent.tools import InventoryQuery, TicketQuery, lookup_inventory, lookup_tickets
+from incidents_core.incident_model import BRANCHES
 
 EMPTY_QUESTION_ANSWER = "No he recibido ninguna pregunta. Escríbela y te ayudo."
 NO_INFORMATION_ANSWER = (
     "No tengo información sobre eso en la base de conocimiento de Nexova. "
     "Consúltalo con un account manager senior."
 )
+STATUS_LABELS = {
+    "open": "abierto", "in_progress": "en curso", "resolved": "resuelto", "discarded": "descartado",
+}
+
+
+def _append(state: AgentState, text: str, outcome: Outcome) -> AgentState:
+    """Añade una parte a la respuesta: una pregunta puede necesitar varias fuentes."""
+    previous = state.get("outcome")
+    if previous and previous != outcome:
+        outcome = "partial"
+    return {"answer": "\n\n".join(filter(None, [state.get("answer"), text])), "outcome": outcome}
+
+
+def _done(state: AgentState, source: Source) -> AgentState:
+    return {"pending": [s for s in state["pending"] if s != source]}
+
+
+# --- Entrada y plan ----------------------------------------------------------------
 
 
 def receive_question(state: AgentState) -> AgentState:
     """Limpia la pregunta y borra lo que quedara de una corrida anterior del mismo hilo."""
     return {
         "question": (state.get("question") or "").strip(),
+        "pending": [],
         "context": [],
         "answer": "",
+        "outcome": None,
     }
 
 
@@ -35,17 +54,92 @@ def reject_empty(_state: AgentState) -> AgentState:
     return {"answer": EMPTY_QUESTION_ANSWER, "outcome": "empty_question"}
 
 
-def retrieve(state: AgentState) -> AgentState:
-    return {"context": rag.retrieve(state["question"])}
-
-
-def generate(state: AgentState) -> AgentState:
+def choose_sources(state: AgentState) -> AgentState:
+    question = state["question"]
+    plan, decided_by = make_plan(question)
     return {
-        "answer": rag.generate_answer(state["question"], state["context"]),
-        "outcome": "answered",
+        "pending": plan.sources,
+        "decided_by": decided_by,
+        "ticket_query": plan.ticket_query.model_dump(exclude_none=True),
+        "inventory_query": plan.inventory_query.model_dump(exclude_none=True, mode="json"),
+        "rag_query": rag_part(question) if len(plan.sources) > 1 else question,
     }
 
 
-def no_information(_state: AgentState) -> AgentState:
+# --- Tools -------------------------------------------------------------------------
+
+
+def query_incidents(state: AgentState) -> AgentState:
+    result = lookup_tickets(TicketQuery(**state["ticket_query"]))
+    return {**_done(state, "incidents"), "tool_result": {"tool": "incidents", **result.model_dump(mode="json")}}
+
+
+def query_inventory(state: AgentState) -> AgentState:
+    result = lookup_inventory(InventoryQuery(**state["inventory_query"]))
+    return {**_done(state, "inventory"), "tool_result": {"tool": "inventory", **result.model_dump(mode="json")}}
+
+
+def _day(value: str) -> str:
+    return datetime.fromisoformat(value).strftime("%d/%m/%Y")
+
+
+def _ticket_line(ticket: dict) -> str:
+    return (
+        f"{ticket['ticket_id']}: {STATUS_LABELS[ticket['status']]} · categoría {ticket['category']} · "
+        f"origen {ticket['origin']} · {BRANCHES[ticket['branch']]} · "
+        f"creado el {_day(ticket['created_at'])}, actualizado el {_day(ticket['updated_at'])}"
+    )
+
+
+def _listing(title: str, total: int, lines: list[str]) -> str:
+    more = f" (los {len(lines)} primeros)" if total > len(lines) else ""
+    return "\n".join([f"{title}: {total}{more}.", *(f"- {line}" for line in lines)])
+
+
+def answer_from_tool(state: AgentState) -> AgentState:
+    result = state["tool_result"]
+    if result["tool"] == "incidents":
+        lines = [_ticket_line(t) for t in result["tickets"]]
+        single = "ticket_id" in state["ticket_query"]
+        text = f"Ticket {lines[0]}." if single else _listing("Tickets encontrados", result["total"], lines)
+    else:
+        lines = [
+            f"{p['name']} ({p['sku']}, {p['office']}): {p['current_stock']} unidades"
+            for p in result["products"]
+        ]
+        text = _listing("Productos encontrados", result["total"], lines)
+    return _append(state, text, "answered")
+
+
+def tool_fallback(state: AgentState) -> AgentState:
+    """La tool no ha dado datos: se dice, sin suponer un estado ni una cantidad."""
+    result = state["tool_result"]
+    if result["tool"] == "incidents":
+        ticket_id = state["ticket_query"].get("ticket_id")
+        if result["status"] == "not_found":
+            text = f"No encuentro el ticket {ticket_id}. Revisa el número."
+        elif ticket_id:
+            text = f"No he podido confirmar el estado del ticket {ticket_id} ahora mismo."
+        else:
+            text = "No he podido consultar los tickets ahora mismo."
+    elif result["status"] == "not_found":
+        text = "No encuentro ese producto en el inventario."
+    else:
+        text = "No he podido consultar el inventario ahora mismo."
+    return _append(state, text, "tool_fallback")
+
+
+# --- RAG ---------------------------------------------------------------------------
+
+
+def retrieve(state: AgentState) -> AgentState:
+    return {**_done(state, "rag"), "context": rag.retrieve(state["rag_query"])}
+
+
+def generate(state: AgentState) -> AgentState:
+    return _append(state, rag.generate_answer(state["rag_query"], state["context"]), "answered")
+
+
+def no_information(state: AgentState) -> AgentState:
     """Nada superó min_score: se dice, en vez de forzar al modelo con un contexto vacío."""
-    return {"answer": NO_INFORMATION_ANSWER, "outcome": "no_information"}
+    return _append(state, NO_INFORMATION_ANSWER, "no_information")

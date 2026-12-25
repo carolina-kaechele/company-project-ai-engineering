@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/langgraph-agent-base`_
+_Última actualización: 2026-12-25 · rama `feature/langgraph-external-tools`_
 
 ## Hecho
 
@@ -95,6 +95,7 @@ _Última actualización: 2026-12-25 · rama `feature/langgraph-agent-base`_
   - Ejecución real (4 dic 2026, Qdrant embebido con `QDRANT_PATH`): 14 chunks, vectores de 1024 dimensiones, **Recall@3 = 100%** (13/13, todas en 1.ª posición). `min_score` = 0,35. Generación con `deepseek-v4-flash`, porque el gateway rechaza `glm-5.3-flash` aunque aparezca en la lista de modelos. Respuestas de ejemplo en `data/eval/rag-sample-answers.md`.
 
 - **Agente de soporte con LangGraph, parte 1, rama `feature/langgraph-agent-base` (desde `feature/rag-knowledge-base`, PR #32).** Diseño: `docs/agent/support-agent.md`. Grafo en `services/api/app/agent/`, `POST /agent/query`, checkpoints en SQLite, traces en JSON y 5 evals en `tests/pipelines/`. Pendiente: grabar los traces con el modelo real (`scripts/record_agent_traces.py --live`).
+- **Agente, parte 2 (tools), rama `feature/langgraph-external-tools`.** Tools de solo lectura para tickets e inventario (en proceso, timeout de 4 s, fallback), elección de fuentes en `planner.py` y 6 evals más.
 
 ## En curso / próximos pasos
 

@@ -1,0 +1,67 @@
+{
+  "case": "tool-ticket-not-found",
+  "backend": "offline",
+  "run_id": "67f0b642a77146eba4d643d969033cd3",
+  "user_id": null,
+  "question": "¿En qué estado está el ticket 482?",
+  "started_at": "2026-12-25T21:15:46.583188+00:00",
+  "status": "completed",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "duration_ms": 2.5,
+      "output": {
+        "question": "¿En qué estado está el ticket 482?",
+        "pending": [],
+        "context": [],
+        "answer": "",
+        "outcome": null
+      }
+    },
+    {
+      "order": 2,
+      "node": "choose_sources",
+      "duration_ms": 0.8,
+      "output": {
+        "pending": [
+          "incidents"
+        ],
+        "decided_by": "rules",
+        "ticket_query": {
+          "ticket_id": "NXV-000482"
+        },
+        "inventory_query": {
+          "product": ""
+        },
+        "rag_query": "¿En qué estado está el ticket 482?"
+      }
+    },
+    {
+      "order": 3,
+      "node": "query_incidents",
+      "duration_ms": 2.7,
+      "output": {
+        "pending": [],
+        "tool_result": {
+          "tool": "incidents",
+          "status": "not_found",
+          "total": 0,
+          "tickets": []
+        }
+      }
+    },
+    {
+      "order": 4,
+      "node": "tool_fallback",
+      "duration_ms": 1.1,
+      "output": {
+        "answer": "No encuentro el ticket NXV-000482. Revisa el número.",
+        "outcome": "tool_fallback"
+      }
+    }
+  ],
+  "answer": "No encuentro el ticket NXV-000482. Revisa el número.",
+  "outcome": "tool_fallback",
+  "finished_at": "2026-12-25T21:15:46.590693+00:00"
+}

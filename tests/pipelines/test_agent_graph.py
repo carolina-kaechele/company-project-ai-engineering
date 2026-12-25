@@ -3,7 +3,7 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import START, StateGraph
 
-from app.agent import nodes
+from app.agent import nodes, planner
 from app.agent.graph import build_graph
 from app.agent.runner import AgentRunError, run_agent
 from app.agent.state import AgentState
@@ -28,6 +28,7 @@ def calls(monkeypatch) -> list[str]:
 
     monkeypatch.setattr(nodes.rag, "retrieve", retrieve)
     monkeypatch.setattr(nodes.rag, "generate_answer", generate_answer)
+    monkeypatch.setattr(planner, "ask_model", lambda q: '{"sources": ["rag"]}')
     monkeypatch.setattr(nodes.rag, "query", lambda q: pytest.fail("no se usa query()"))
     return seen
 
@@ -53,7 +54,7 @@ def test_checkpoint_en_cada_transicion(calls):
     history = list(graph.get_state_history({"configurable": {"thread_id": trace["run_id"]}}))
     # Del más reciente al más antiguo: lo que tocaba ejecutar en cada checkpoint
     assert [snapshot.next for snapshot in reversed(history)] == [
-        ("__start__",), ("receive_question",), ("retrieve",), ("generate",), (),
+        ("__start__",), ("receive_question",), ("choose_sources",), ("retrieve",), ("generate",), (),
     ]
 
 

@@ -58,6 +58,9 @@ def _search(query: set[str], limit: int) -> list:
 
 def _generate(messages: list[dict]) -> str:
     """Los dos primeros bloques del CONTEXTO que ha armado build_prompt(), sin añadir nada."""
+    if "CONTEXTO:\n" not in messages[-1]["content"]:
+        # El planificador también usa este modelo; sin red deciden sus reglas
+        raise ConnectionError("sin red: no hay modelo que elija las fuentes")
     prompt = messages[-1]["content"]
     context = prompt.split("CONTEXTO:\n", 1)[1].split("\n\nPREGUNTA DEL SDR:", 1)[0]
     blocks = [block.split("\n", 1) for block in context.split("\n\n---\n\n")[:2]]

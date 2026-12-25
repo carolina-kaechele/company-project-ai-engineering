@@ -1,8 +1,15 @@
 """Grafo del agente: nodos, aristas condicionales, compilación y checkpointing.
 
     receive_question ─┬─ (vacía) ──> reject_empty ──> END
-                      └─ (válida) ─> retrieve ─┬─ (con contexto) ─> generate ──> END
-                                               └─ (sin contexto) ─> no_information ──> END
+                      └─ (válida) ─> choose_sources ──> (siguiente fuente pendiente)
+
+    query_incidents / query_inventory ─┬─ (ok) ────> answer_from_tool ─┬─> (siguiente fuente)
+                                       └─ (fallo) ─> tool_fallback ────┘
+    retrieve ─┬─ (con contexto) ─> generate ──────> END
+              └─ (sin contexto) ─> no_information ─> END
+
+Las fuentes se consultan de una en una y en el orden del plan, así el trace muestra
+cuáles se usaron y cuándo. Sin fuentes pendientes, END.
 """
 import sqlite3
 from functools import lru_cache
@@ -16,8 +23,19 @@ from app.agent import nodes
 from app.agent.state import AgentState
 
 
+SOURCE_NODES = {"incidents": "query_incidents", "inventory": "query_inventory", "rag": "retrieve"}
+
+
 def after_receive(state: AgentState) -> str:
-    return "retrieve" if state["question"] else "reject_empty"
+    return "choose_sources" if state["question"] else "reject_empty"
+
+
+def next_source(state: AgentState) -> str:
+    return SOURCE_NODES[state["pending"][0]] if state["pending"] else END
+
+
+def after_tool(state: AgentState) -> str:
+    return "answer_from_tool" if state["tool_result"]["status"] == "ok" else "tool_fallback"
 
 
 def after_retrieve(state: AgentState) -> str:
@@ -25,17 +43,24 @@ def after_retrieve(state: AgentState) -> str:
 
 
 def build_graph(checkpointer: BaseCheckpointSaver) -> CompiledStateGraph:
-    """Construye y compila. compile() valida la estructura: un nodo inalcanzable o una
-    arista a un nodo que no existe lanza ValueError aquí, no durante una corrida."""
+    """Construye y compila. compile() valida la estructura: una arista a un nodo que no
+    existe lanza ValueError aquí, no durante una corrida."""
     builder = StateGraph(AgentState)
-    builder.add_node("receive_question", nodes.receive_question)
-    builder.add_node("reject_empty", nodes.reject_empty)
-    builder.add_node("retrieve", nodes.retrieve)
-    builder.add_node("generate", nodes.generate)
-    builder.add_node("no_information", nodes.no_information)
+    for node in (
+        nodes.receive_question, nodes.reject_empty, nodes.choose_sources,
+        nodes.query_incidents, nodes.query_inventory, nodes.answer_from_tool, nodes.tool_fallback,
+        nodes.retrieve, nodes.generate, nodes.no_information,
+    ):
+        builder.add_node(node.__name__, node)
 
+    sources = [*SOURCE_NODES.values(), END]
     builder.add_edge(START, "receive_question")
-    builder.add_conditional_edges("receive_question", after_receive, ["retrieve", "reject_empty"])
+    builder.add_conditional_edges("receive_question", after_receive, ["choose_sources", "reject_empty"])
+    builder.add_conditional_edges("choose_sources", next_source, sources)
+    for tool in ("query_incidents", "query_inventory"):
+        builder.add_conditional_edges(tool, after_tool, ["answer_from_tool", "tool_fallback"])
+    for answered in ("answer_from_tool", "tool_fallback"):
+        builder.add_conditional_edges(answered, next_source, sources)
     builder.add_conditional_edges("retrieve", after_retrieve, ["generate", "no_information"])
     for last in ("reject_empty", "generate", "no_information"):
         builder.add_edge(last, END)
