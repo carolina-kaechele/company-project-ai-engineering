@@ -71,10 +71,25 @@ if (seedInventory.status !== 0) {
   process.exit(seedInventory.status ?? 1);
 }
 
+// Sin red: el agente usa data/eval/offline_backend.py en lugar del gateway y de Qdrant
 const api = spawn(
   "uv",
-  ["run", "python", "-m", "uvicorn", "app.main:app", "--port", String(API_PORT)],
-  { cwd: apiDir, env, stdio: "inherit" },
+  [
+    "run",
+    "python",
+    "-c",
+    [
+      "import sys, uvicorn",
+      "sys.path.insert(0, sys.argv[1])",
+      "from data.eval.offline_backend import offline",
+      "backend = offline()",
+      "backend.__enter__()",
+      "uvicorn.run('app.main:app', port=int(sys.argv[2]))",
+    ].join("; "),
+    repoRoot,
+    String(API_PORT),
+  ],
+  { cwd: apiDir, env: { ...env, OFFLINE_TOKEN_DELAY: "0.05" }, stdio: "inherit" },
 );
 api.on("exit", (code) => process.exit(code ?? 0));
 for (const signal of ["SIGINT", "SIGTERM"]) {
