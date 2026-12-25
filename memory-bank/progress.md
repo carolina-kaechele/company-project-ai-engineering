@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/audit-log`_
+_Última actualización: 2026-12-25 · rama `feature/federated-auth`_
 
 ## Hecho
 
@@ -102,6 +102,7 @@ _Última actualización: 2026-12-25 · rama `feature/audit-log`_
 - **Prácticas seguras de IA (NIST), rama `feature/nist-security-practices`.** Informe en `docs/security/nist-report.md`. Detección de inyección (`app/agent/guardrails.py`), 20 preguntas/min por persona, tabla `agent_action` y confirmación para acciones irreversibles. Pendiente fuera del código: contrato de encargado del tratamiento con el gateway.
 - **Roles y permisos, rama `feature/roles-permissions`.** Rol (qué hace) y departamento (qué ve) independientes, en `app/access_catalog.py` y `app/permissions.py`. Notas internas (`/internal-reports`), página `/admin/acceso` y `uv run seed-access`. Los usuarios antiguos que no son admin quedan sin departamento hasta que se les asigne. Diseño: `docs/security/roles-and-departments.md`.
 - **Registro de auditoría, rama `feature/audit-log`.** Tabla `audit_log` de solo escritura (trigger + cadena de hashes), página `/auditoria`, `uv run seed-audit`. Pendiente: que el tracker (carpeta protegida) notifique los accesos a candidatos en `POST /audit/candidate-events`. Diseño: `docs/security/audit-log.md`.
+- **Login con LinkedIn para candidatos, rama `feature/federated-auth`.** Portal en `/candidatos` (backoffice), cuentas con `audience = candidate` sin acceso al panel, `uv run seed-candidates`. Pendiente: crear la app en LinkedIn y poner `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET`. Diseño: `docs/security/federated-auth.md`.
 
 ## En curso / próximos pasos
 

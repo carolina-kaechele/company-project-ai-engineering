@@ -1,0 +1,19 @@
+test_linkedin_sin_vincular_se_rechaza_y_no_crea_nada PASSED
+test_un_email_que_coincide_no_basta_para_entrar PASSED
+test_linkedin_vinculado_entra_con_una_sesion_igual_que_la_normal PASSED
+test_vincular_desde_el_perfil_y_despues_entrar PASSED
+test_sin_sesion_no_se_puede_vincular PASSED
+test_un_linkedin_no_puede_ser_de_dos_cuentas PASSED
+test_desvincular PASSED
+test_no_se_puede_desvincular_la_unica_forma_de_entrar PASSED
+test_la_url_de_linkedin_lleva_state_y_redirect_uri PASSED
+test_state_y_redirect_uri_se_validan_antes_de_llamar_a_linkedin PASSED
+test_un_state_vale_una_vez_y_solo_para_su_flujo_y_su_persona PASSED
+test_un_state_caduca PASSED
+test_si_linkedin_falla_no_hay_detalles PASSED
+test_sin_configurar_responde_503 PASSED
+test_un_candidato_no_entra_en_el_backoffice PASSED
+test_el_personal_no_puede_vincular_linkedin PASSED
+test_registro PASSED
+test_ver_un_perfil_deja_rastro PASSED
+======================== 18 passed, 1 warning in 20.14s ========================

@@ -78,6 +78,9 @@ profiles_table = auth_db.table("profiles")
 # Roles y departamentos (services/access.py); los usuarios guardan role_id y department_id
 roles_table = auth_db.table("roles")
 departments_table = auth_db.table("departments")
+# Cuentas externas vinculadas a un candidato y estados de OAuth (services/federated.py)
+federated_identities_table = auth_db.table("federated_identities")
+oauth_states_table = auth_db.table("oauth_states")
 # Tokens de recuperación de contraseña: user_id, token_hash (sha256), expires_at, used_at
 password_reset_tokens_table = auth_db.table("password_reset_tokens")
 

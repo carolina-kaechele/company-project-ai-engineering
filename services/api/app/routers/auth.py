@@ -4,6 +4,7 @@ import logging
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 
+from app.auditing import Auditor, get_auditor, origin_of
 from app.auth_models import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
@@ -15,28 +16,24 @@ from app.auth_models import (
     Token,
     UserUpdate,
 )
-from app.auditing import Auditor, get_auditor, origin_of
 from app.config import settings
 from app.deps import get_current_user
 from app.permissions import Access, get_access
-from app.security import create_access_token, hash_password, verify_password
+from app.security import create_access_token, verify_password
 from app.services import audit
 from app.services.email import send_password_reset_email
+from app.services.login import password_login
 from app.services.password_reset import (
     consume_reset_token,
     create_reset_token,
     invalidate_reset_tokens,
 )
 from app.services.profiles import get_profile_by_user_id
-from app.services.users import get_user_by_email, get_user_by_id, update_user
+from app.services.users import STAFF, get_user_by_email, get_user_by_id, update_user
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-# Si el email no existe se verifica contra este hash igualmente, para que el tiempo
-# de respuesta no delate qué emails están registrados
-_DUMMY_HASH = hash_password("nexova-dummy-password")
 
 FORGOT_PASSWORD_MESSAGE = "Si esa dirección está registrada, recibirás un enlace en breve"
 INVALID_RESET_TOKEN = "El enlace no es válido o ha caducado. Solicita uno nuevo."
@@ -45,26 +42,7 @@ INVALID_RESET_TOKEN = "El enlace no es válido o ha caducado. Solicita uno nuevo
 @router.post("/login", response_model=Token)
 def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
     """El campo username del formulario es el email (compatible con Authorize de /docs)."""
-    user = get_user_by_email(form_data.username)
-    password_ok = verify_password(
-        form_data.password,
-        user["hashed_password"] if user else _DUMMY_HASH,
-    )
-    if user is None or not password_ok or not user["is_active"]:
-        # El email que no existe no se guarda: a veces ahí se escribe la contraseña por error
-        actor = (
-            audit.Actor.user(user, origin_of(request)) if user
-            else audit.Actor(audit.ActorType.USER, "unknown", "email desconocido", origin_of(request))
-        )
-        audit.record(actor, "auth.login_failed", "session")
-        # Mensaje genérico: no revela si el email existe
-        raise HTTPException(
-            status_code=401,
-            detail="Email o contraseña incorrectos",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    audit.record(audit.Actor.user(user, origin_of(request)), "auth.login_succeeded", "session")
-    return Token(access_token=create_access_token(user))
+    return password_login(form_data, origin_of(request), audience=STAFF)
 
 
 @router.get("/me", response_model=MeOut)

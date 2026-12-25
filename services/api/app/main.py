@@ -13,6 +13,7 @@ from app.routers import (
     agent,
     audit,
     auth,
+    candidates,
     chat,
     incidents,
     internal_reports,
@@ -53,6 +54,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(candidates.router)
 app.include_router(access.router)
 app.include_router(internal_reports.router)
 app.include_router(audit.router)

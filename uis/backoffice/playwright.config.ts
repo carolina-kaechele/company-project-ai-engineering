@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { API_URL, AUTH_STATE, WEB_PORT, WEB_URL } from "./e2e/ports.mjs";
+import { API_URL, AUTH_STATE, LINKEDIN_PORT, WEB_PORT, WEB_URL } from "./e2e/ports.mjs";
 
 // Tests e2e del gestor de incidencias y del inventario. Arrancan su propia API (BD temporal con el seed)
 // y su propio build del backoffice en .next/e2e: no usan la BD ni el build de desarrollo.
@@ -24,6 +24,11 @@ export default defineConfig({
     },
   ],
   webServer: [
+    {
+      command: "node e2e/fake-linkedin.mjs",
+      url: `http://localhost:${LINKEDIN_PORT}`,
+      reuseExistingServer: false,
+    },
     {
       command: "node e2e/start-api.mjs",
       url: `${API_URL}/api/health`,

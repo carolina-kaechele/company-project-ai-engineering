@@ -23,7 +23,7 @@ Responde a tres preguntas sobre cualquier acción sensible: quién, qué y cuán
 | Usuarios, roles y departamentos | `user.*`, `role.*`, `department.*` | Automático |
 | Reasignar un ticket de soporte | — | Esa función no existe |
 
-⚠️ **Pendiente de conectar.** Los candidatos están en la API externa de 4Geeks que usa `uis/talent-pipeline-tracker`, así que esta API no ve esos accesos. El endpoint está hecho y probado, pero falta que el tracker lo llame. No se ha tocado porque es una carpeta protegida (`AGENTS.md` §3).
+⚠️ **Pendiente de conectar.** Los candidatos que se registran en el portal sí quedan cubiertos: `GET /candidates/{id}` registra cada consulta. Los del tracker están en la API externa de 4Geeks que usa `uis/talent-pipeline-tracker`, así que esta API no ve sus accesos. El endpoint está hecho y probado, pero falta que el tracker lo llame. No se ha tocado porque es una carpeta protegida (`AGENTS.md` §3).
 
 Además: inicios de sesión correctos y fallidos, contraseñas, incidencias, proveedores, inventario, notas internas y lo que hace el agente.
 

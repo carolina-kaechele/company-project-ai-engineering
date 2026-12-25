@@ -12,7 +12,7 @@ from tinydb import Query
 
 from app.access_catalog import Department, Role, department_id, role_id
 from app.auth_models import UserCreate, UserUpdate
-from app.database import users_table
+from app.database import federated_identities_table, users_table
 from app.security import hash_password
 from app.services.profiles import create_profile, delete_profile_by_user_id
 
@@ -21,6 +21,19 @@ U = Query()
 # TinyDB no es thread-safe y FastAPI ejecuta los endpoints síncronos en un pool de
 # hilos: el lock evita que dos altas simultáneas con el mismo email pasen la comprobación
 _write_lock = Lock()
+
+# Dos públicos con sesión: el personal (backoffice) y los candidatos (portal). Los usuarios
+# anteriores a los candidatos no llevan el campo: son personal
+STAFF = "staff"
+CANDIDATE = "candidate"
+
+
+def audience_of(user: dict) -> str:
+    return user.get("audience", STAFF)
+
+
+def is_candidate(user: dict) -> bool:
+    return audience_of(user) == CANDIDATE
 
 
 class EmailAlreadyExistsError(Exception):
@@ -45,12 +58,15 @@ def get_user_by_email(email: str) -> dict | None:
     return dict(doc) if doc is not None else None
 
 
-def list_users() -> list[dict]:
-    return [dict(doc) for doc in users_table.all()]
+def list_users(audience: str = STAFF) -> list[dict]:
+    return [dict(doc) for doc in users_table.all() if audience_of(doc) == audience]
 
 
 def create_user(
-    data: UserCreate, role: Role = Role.EMPLOYEE, department: Department | None = None
+    data: UserCreate,
+    role: Role = Role.EMPLOYEE,
+    department: Department | None = None,
+    audience: str = STAFF,
 ) -> dict:
     """Crea el usuario y su perfil vinculado; si falla el perfil, borra el usuario."""
     with _write_lock:
@@ -62,7 +78,9 @@ def create_user(
             "email": data.email,
             "hashed_password": hash_password(data.password),
             "is_active": True,
-            "role_id": role_id(role),
+            "audience": audience,
+            # Un candidato no tiene rol: ningún permiso del backoffice
+            "role_id": role_id(role) if audience == STAFF else None,
             "department_id": department_id(department) if department else None,
             "token_version": 0,
             "created_at": _now(),
@@ -121,4 +139,6 @@ def delete_user(user_id: str) -> bool:
         if not users_table.remove(U.id == user_id):
             return False
         delete_profile_by_user_id(user_id)
+        # Si no, su LinkedIn quedaría ocupado por una cuenta que ya no existe
+        federated_identities_table.remove(U.user_id == user_id)
     return True
