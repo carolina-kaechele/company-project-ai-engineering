@@ -5,6 +5,7 @@ nunca abren ni crean archivos en services/api/data/.
 """
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,9 @@ os.environ["SECRET_KEY"] = "test-secret-key-solo-para-tests"
 # TEST_DATABASE_URL permite pasarlos contra un PostgreSQL local de pruebas; nunca se
 # usa el DATABASE_URL de .env (drop_all borra las tablas al acabar cada test)
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "sqlite://")
+
+# Checkpoints y traces del agente: carpeta temporal, nunca services/api/data/
+os.environ["NEXOVA_DATA_DIR"] = tempfile.mkdtemp(prefix="nexova-tests-")
 
 _TinyDB = tinydb.TinyDB
 tinydb.TinyDB = lambda *args, **kwargs: _TinyDB(storage=MemoryStorage)

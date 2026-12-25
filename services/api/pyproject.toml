@@ -23,6 +23,8 @@ dependencies = [
     "qdrant-client>=1.20.0",
     "openai>=3.63.0",
     "python-dotenv>=1.2.4",
+    "langgraph>=1.3.6",
+    "langgraph-checkpoint-sqlite>=3.2.0",
 ]
 
 [project.scripts]
@@ -31,7 +33,7 @@ create-admin = "app.create_admin:main"
 seed-inventory = "app.seed_inventory:main"
 
 [tool.setuptools]
-packages = ["app", "app.routers", "app.services"]
+packages = ["app", "app.agent", "app.routers", "app.services"]
 
 [tool.uv.sources]
 incidents-core = { path = "../../packages/shared/incidents_core", editable = true }

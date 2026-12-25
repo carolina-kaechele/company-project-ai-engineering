@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.agent.graph import get_graph
 from app.config import settings
 from app.database import create_db_and_tables
 from app.errors import register_error_handlers
-from app.routers import auth, incidents, inventory, knowledge, profiles, suppliers, users
+from app.routers import agent, auth, incidents, inventory, knowledge, profiles, suppliers, users
 
 
 @asynccontextmanager
@@ -15,6 +16,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # Al arrancar: crea en Supabase las tablas de inventario que falten
     # (SQLModel.metadata.create_all). TinyDB no necesita inicialización.
     create_db_and_tables()
+    # Compila el grafo del agente ahora: un error de estructura impide arrancar
+    get_graph()
     yield
 
 
@@ -38,6 +41,7 @@ app.include_router(incidents.router)
 app.include_router(suppliers.router)
 app.include_router(inventory.router)
 app.include_router(knowledge.router)
+app.include_router(agent.router)
 
 
 @app.get("/api/health")
