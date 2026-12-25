@@ -14,6 +14,7 @@ from app.services.users import (
     create_user,
     delete_user,
     get_user_by_id,
+    is_candidate,
     list_users,
     update_user,
 )
@@ -34,6 +35,12 @@ def _to_user_out(doc: dict) -> UserOut:
         is_active=doc["is_active"],
         created_at=doc["created_at"],
     )
+
+
+def _staff(user_id: str) -> dict | None:
+    """Los candidatos no se administran aquí: para estas rutas no existen."""
+    user = get_user_by_id(user_id)
+    return None if user is None or is_candidate(user) else user
 
 
 def _not_found() -> HTTPException:
@@ -86,7 +93,7 @@ def read_users(_access: Access = Depends(require(Capability.ADMINISTER))):
 def read_user(user_id: str, access: Access = Depends(get_access)):
     # Permiso antes que existencia: un no-admin recibe 403 aunque el id no exista
     _ensure_self_or_admin(user_id, access)
-    user = get_user_by_id(user_id)
+    user = _staff(user_id)
     if user is None:
         raise _not_found()
     return _to_user_out(user)
@@ -137,8 +144,8 @@ def assign_user(
             _ensure_another_admin(user_id)
     if changes.get("department_id") and get_row(departments_table, changes["department_id"]) is None:
         raise HTTPException(status_code=422, detail="Ese departamento no existe")
-    before = get_user_by_id(user_id)
-    user = assign(user_id, changes) if changes else before
+    before = _staff(user_id)
+    user = assign(user_id, changes) if changes and before else before
     if before is None or user is None:
         raise _not_found()
     if changes:

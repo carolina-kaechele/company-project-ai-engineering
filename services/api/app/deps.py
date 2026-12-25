@@ -5,13 +5,14 @@ from jose import JWTError, jwt
 
 from app.config import settings
 from app.services.rate_limit import RateLimitExceeded, llm_limiter
-from app.services.users import get_user_by_id
+from app.services.users import get_user_by_id, is_candidate
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
-def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
-    """Devuelve el usuario del token. Cualquier fallo es un 401 sin más detalle."""
+def get_account(token: str = Depends(oauth2_scheme)) -> dict:
+    """La cuenta del token, sea de personal o de un candidato. Cualquier fallo es un 401 sin
+    más detalle. Las rutas usan get_current_user o get_current_candidate."""
     credentials_error = HTTPException(
         status_code=401,
         detail="No se han podido validar las credenciales",
@@ -40,6 +41,19 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
         # Emitido antes de cambiar la contraseña
         raise credentials_error
     return user
+
+
+def get_current_user(account: dict = Depends(get_account)) -> dict:
+    """El personal de Nexova. Un candidato recibe 403 en todo el backoffice."""
+    if is_candidate(account):
+        raise HTTPException(status_code=403, detail="Esta cuenta es del portal de candidatos")
+    return account
+
+
+def get_current_candidate(account: dict = Depends(get_account)) -> dict:
+    if not is_candidate(account):
+        raise HTTPException(status_code=403, detail="Solo para cuentas de candidatos")
+    return account
 
 
 def token_expiry(token: str) -> float:

@@ -61,6 +61,7 @@ httpx==0.29.0
     # via
     #   langchain-core
     #   langgraph-sdk
+    #   nexova-api
     #   qdrant-client
 httpx2==2.16.0
     # via

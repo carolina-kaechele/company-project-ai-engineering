@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { API_PORT, WEB_URL } from "./ports.mjs";
+import { API_PORT, LINKEDIN_PORT, WEB_URL } from "./ports.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..", "..");
@@ -26,6 +26,12 @@ const env = {
   SECRET_KEY: "e2e-secret-key-solo-para-tests-0001",
   CORS_ORIGINS: JSON.stringify([WEB_URL]),
   RESEND_API_KEY: "",
+  LINKEDIN_CLIENT_ID: "e2e",
+  LINKEDIN_CLIENT_SECRET: "e2e",
+  OAUTH_REDIRECT_URI: `${WEB_URL}/auth/callback/linkedin`,
+  LINKEDIN_AUTHORIZATION_URL: `http://localhost:${LINKEDIN_PORT}/authorization`,
+  LINKEDIN_TOKEN_URL: `http://localhost:${LINKEDIN_PORT}/accessToken`,
+  LINKEDIN_USERINFO_URL: `http://localhost:${LINKEDIN_PORT}/userinfo`,
 };
 
 // uv run usa el entorno de services/api (lo crea si no existe)

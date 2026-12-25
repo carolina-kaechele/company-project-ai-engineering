@@ -17,7 +17,7 @@ from pydantic import Field as PydanticField
 from app.access_catalog import Capability
 from app.chat_models import MESSAGE_MAX, ChatSession, ChatSessionCreate, ChatSessionRead
 from app.config import settings
-from app.deps import get_current_user, token_expiry
+from app.deps import get_account, get_current_user, token_expiry
 from app.permissions import access_of
 from app.services import chat as chat_service
 from app.services.rate_limit import RateLimitExceeded, llm_limiter
@@ -97,7 +97,7 @@ async def _authenticate(websocket: WebSocket) -> tuple[dict, float] | None:
             if message["event"] != "auth":
                 return None
             token = message["data"]["token"]
-        user = await run_in_threadpool(get_current_user, token)
+        user = await run_in_threadpool(lambda: get_current_user(get_account(token)))
         return user, token_expiry(token)
     except (HTTPException, TimeoutError, ValueError, KeyError, TypeError, AttributeError):
         return None

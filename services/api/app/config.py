@@ -34,6 +34,15 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:3001"
     RESET_TOKEN_EXPIRE_MINUTES: int = 30
 
+    # Candidatos: entrar con LinkedIn. Sin estas dos claves el botón responde "no disponible"
+    LINKEDIN_CLIENT_ID: str | None = None
+    LINKEDIN_CLIENT_SECRET: str | None = None
+    # Página del portal a la que vuelve LinkedIn. Es la única que se acepta
+    OAUTH_REDIRECT_URI: str = "http://localhost:3001/auth/callback/linkedin"
+    LINKEDIN_AUTHORIZATION_URL: str = "https://www.linkedin.com/oauth/v2/authorization"
+    LINKEDIN_TOKEN_URL: str = "https://www.linkedin.com/oauth/v2/accessToken"
+    LINKEDIN_USERINFO_URL: str = "https://api.linkedin.com/v2/userinfo"
+
     # Orígenes permitidos por CORS (en .env, como lista JSON). Los tests e2e del
     # backoffice añaden su propio puerto
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:3001"]
