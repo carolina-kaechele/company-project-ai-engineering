@@ -12,7 +12,8 @@ export default function SoportePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#001D4A]">Agente de soporte</h1>
         <p className="mt-2 text-slate-600">
-          Puedes interrumpir una respuesta en cualquier momento: escribe otra pregunta o pulsa Detener.
+          Puedes interrumpir una respuesta en cualquier momento: escribe otra pregunta o pulsa Detener. No
+          escribas datos personales: la pregunta se envía a un modelo externo.
         </p>
       </div>
       <SupportChat />

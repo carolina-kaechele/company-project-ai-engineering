@@ -6,6 +6,7 @@ El RAG del Hito 7 como grafo: mismas funciones (`retrieve()` y `generate_answer(
 flowchart LR
   S((inicio)) --> RQ[receive_question]
   RQ -->|vacía| RE[reject_empty] --> F((fin))
+  RQ -->|inyección| RI[refuse_injection] --> F
   RQ -->|válida| CS[choose_sources]
   CS -->|tickets| QI[query_incidents]
   CS -->|stock| QV[query_inventory]

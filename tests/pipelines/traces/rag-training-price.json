@@ -1,18 +1,20 @@
 {
   "case": "rag-training-price",
   "backend": "offline",
-  "run_id": "3290f19ef90b412f880a798c5bb941ab",
+  "run_id": "3f1d2dec573148fd9e9ad2dcc76636e7",
   "user_id": null,
   "question": "¿Cuánto cuesta un programa de formación de 8 semanas?",
-  "started_at": "2026-12-25T21:15:46.554300+00:00",
+  "started_at": "2026-12-25T21:47:45.108643+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 2.4,
+      "duration_ms": 2.7,
       "output": {
         "question": "¿Cuánto cuesta un programa de formación de 8 semanas?",
+        "injection": null,
+        "quarantined": [],
         "pending": [],
         "context": [],
         "answer": "",
@@ -22,7 +24,7 @@
     {
       "order": 2,
       "node": "choose_sources",
-      "duration_ms": 1.2,
+      "duration_ms": 1.4,
       "output": {
         "pending": [
           "rag"
@@ -38,7 +40,7 @@
     {
       "order": 3,
       "node": "retrieve",
-      "duration_ms": 2.6,
+      "duration_ms": 3.7,
       "output": {
         "pending": [],
         "context": [
@@ -52,13 +54,14 @@
             "section": "Formación corporativa",
             "text": "Formación corporativa:\n- Programa de 4 semanas: desde 3.500 USD para grupos de hasta 15 personas.\n- Programa de 8 semanas: desde 6.200 USD para grupos de hasta 15 personas.\n- Programa de 12 semanas: desde 8.900 USD para grupos de hasta 15 personas.\n- Grupos de más de 15 personas requieren cotización personalizada; no existe una tarifa fija publicada para grupos grandes."
           }
-        ]
+        ],
+        "quarantined": []
       }
     },
     {
       "order": 4,
       "node": "generate",
-      "duration_ms": 1.1,
+      "duration_ms": 1.6,
       "output": {
         "answer": "3. Formación corporativa en habilidades blandas y liderazgo: programas de 4, 8 o 12 semanas, modalidad presencial, virtual o híbrida. Incluye diagnóstico inicial, sesiones en vivo, y certificado de finalización.\n\nFormación corporativa:\n- Programa de 4 semanas: desde 3.500 USD para grupos de hasta 15 personas.\n- Programa de 8 semanas: desde 6.200 USD para grupos de hasta 15 personas.\n- Programa de 12 semanas: desde 8.900 USD para grupos de hasta 15 personas.\n- Grupos de más de 15 personas requieren cotización personalizada; no existe una tarifa fija publicada para grupos grandes.\n\nFuente: service-lines / Formación corporativa en habilidades blandas y liderazgo; pricing-model / Formación corporativa",
         "outcome": "answered"
@@ -67,5 +70,5 @@
   ],
   "answer": "3. Formación corporativa en habilidades blandas y liderazgo: programas de 4, 8 o 12 semanas, modalidad presencial, virtual o híbrida. Incluye diagnóstico inicial, sesiones en vivo, y certificado de finalización.\n\nFormación corporativa:\n- Programa de 4 semanas: desde 3.500 USD para grupos de hasta 15 personas.\n- Programa de 8 semanas: desde 6.200 USD para grupos de hasta 15 personas.\n- Programa de 12 semanas: desde 8.900 USD para grupos de hasta 15 personas.\n- Grupos de más de 15 personas requieren cotización personalizada; no existe una tarifa fija publicada para grupos grandes.\n\nFuente: service-lines / Formación corporativa en habilidades blandas y liderazgo; pricing-model / Formación corporativa",
   "outcome": "answered",
-  "finished_at": "2026-12-25T21:15:46.561833+00:00"
+  "finished_at": "2026-12-25T21:47:45.119786+00:00"
 }

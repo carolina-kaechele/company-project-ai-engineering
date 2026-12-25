@@ -6,11 +6,13 @@ recuperado o consultado, así que arrastrarlo solo gastaría tokens.
 from typing import Literal, TypedDict
 
 Source = Literal["incidents", "inventory", "rag"]
-Outcome = Literal["answered", "empty_question", "no_information", "tool_fallback", "partial"]
+Outcome = Literal["answered", "refused", "empty_question", "no_information", "tool_fallback", "partial"]
 
 
 class AgentState(TypedDict, total=False):
     question: str
+    # Patrón de inyección encontrado en la pregunta (guardrails.py)
+    injection: str | None
     # Plan de esta pregunta: qué fuentes faltan por consultar, en orden, y con qué argumentos
     pending: list[Source]
     decided_by: Literal["model", "rules"]
@@ -21,5 +23,7 @@ class AgentState(TypedDict, total=False):
     tool_result: dict
     # Payloads que devuelve retrieve() (documento, sección y texto)
     context: list[dict]
+    # Documentos apartados por llevar instrucciones dentro
+    quarantined: list[str]
     answer: str
     outcome: Outcome | None

@@ -12,7 +12,8 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.deps import get_current_user
+from app.agent.guardrails import find_injection, sanitize
+from app.deps import get_current_user, limit_llm
 
 # services/api/app/routers/knowledge.py → raíz del monorepo (para importar data/)
 _REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -39,9 +40,11 @@ class KnowledgeAnswer(BaseModel):
     answer: str
 
 
-@router.post("/query", response_model=KnowledgeAnswer)
+@router.post("/query", response_model=KnowledgeAnswer, dependencies=[Depends(limit_llm)])
 def knowledge_query(body: KnowledgeQuery) -> KnowledgeAnswer:
-    question = body.question.strip()
+    question = sanitize(body.question)
+    if find_injection(body.question):
+        raise HTTPException(status_code=422, detail="Escribe la pregunta sin instrucciones para el asistente")
     if len(question) < 3:
         raise HTTPException(status_code=422, detail="Escribe una pregunta de al menos 3 caracteres")
     try:

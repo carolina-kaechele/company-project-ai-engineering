@@ -220,7 +220,7 @@ def test_borrado_elimina_solo_ese_proveedor(client, auth_headers, create):
     spain_id = create(SPAIN_ATS)
     usa_id = create(USA_BOARD)
 
-    res = client.delete(f"{BASE}/{spain_id}", headers=auth_headers)
+    res = client.delete(f"{BASE}/{spain_id}?confirm=true", headers=auth_headers)
 
     assert res.status_code == 200
     assert stored(spain_id) is None
@@ -231,8 +231,8 @@ def test_borrado_elimina_solo_ese_proveedor(client, auth_headers, create):
 def test_borrado_dos_veces_la_segunda_es_404(client, auth_headers, create):
     supplier_id = create(SPAIN_ATS)
 
-    assert client.delete(f"{BASE}/{supplier_id}", headers=auth_headers).status_code == 200
-    assert client.delete(f"{BASE}/{supplier_id}", headers=auth_headers).status_code == 404
+    assert client.delete(f"{BASE}/{supplier_id}?confirm=true", headers=auth_headers).status_code == 200
+    assert client.delete(f"{BASE}/{supplier_id}?confirm=true", headers=auth_headers).status_code == 404
 
 
 def test_borrado_sin_token_es_401_y_no_borra(client, create):

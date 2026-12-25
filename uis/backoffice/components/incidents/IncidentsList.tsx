@@ -10,6 +10,7 @@ import {
   CATEGORIES,
   CATEGORY_LABELS,
   EMPTY_FILTERS,
+  IncidentApiError,
   ORIGINS,
   ORIGIN_LABELS,
   STATUSES,
@@ -322,19 +323,27 @@ function IncidentRow({
 }) {
   const [busy, setBusy] = useState(false);
   const [rowError, setRowError] = useState<string | null>(null);
+  // Cierre delicado a la espera de que la persona lo confirme
+  const [toConfirm, setToConfirm] = useState<IncidentStatus | null>(null);
   const next = ALLOWED_TRANSITIONS[incident.status] ?? [];
   const selectId = `estado-${incident.id}`;
 
   // Actualización optimista: se pinta el estado nuevo y, si la API falla, se vuelve atrás
-  async function change(status: IncidentStatus) {
+  async function change(status: IncidentStatus, confirmed = false) {
     const previous = incident.status;
     setRowError(null);
+    setToConfirm(null);
     setBusy(true);
     onOptimistic(incident.id, status);
     try {
-      onSaved(await changeIncidentStatus(incident.id, status));
+      onSaved(await changeIncidentStatus(incident.id, status, confirmed));
     } catch (e) {
       onOptimistic(incident.id, previous);
+      // La API decide qué cierres son delicados; aquí solo se pregunta
+      if (e instanceof IncidentApiError && e.code === "confirmation_required") {
+        setToConfirm(status);
+        return;
+      }
       setRowError(
         `No se ha cambiado el estado. ${incidentErrorMessage(e)}`,
       );
@@ -399,6 +408,30 @@ function IncidentRow({
               ))}
             </select>
           </>
+        )}
+        {toConfirm && (
+          <div role="alert" className="mt-2 max-w-xs text-xs whitespace-normal text-slate-800">
+            <p>
+              Es una queja o afecta a datos personales. Pasarla a «{STATUS_LABELS[toConfirm]}» no se puede
+              deshacer.
+            </p>
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => change(toConfirm, true)}
+                className="rounded-md bg-[#001D4A] px-2 py-1 font-semibold text-white hover:bg-[#27476E] focus:ring-2 focus:ring-[#ECA400] focus:outline-hidden"
+              >
+                Confirmar
+              </button>
+              <button
+                type="button"
+                onClick={() => setToConfirm(null)}
+                className="rounded-md border border-slate-300 px-2 py-1 font-semibold hover:bg-slate-100 focus:ring-2 focus:ring-[#ECA400] focus:outline-hidden"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
         )}
         {rowError && (
           <p

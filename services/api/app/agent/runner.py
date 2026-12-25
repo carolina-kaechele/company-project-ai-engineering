@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from langgraph.graph.state import CompiledStateGraph
 
+from app.agent import actions
 from app.agent.graph import get_graph
 from app.agent.nodes import GenerationAborted
 from app.agent.traces import save_trace
@@ -54,6 +55,7 @@ def run_agent(
         "outcome": None,
     }
     emitted = 0
+    state: dict = {}
 
     def emit(text: str) -> None:
         nonlocal emitted
@@ -80,6 +82,9 @@ def run_agent(
                     "output": output,
                 })
                 clock = now
+                state.update(output)
+                if decision := actions.describe(node, output, state):
+                    actions.record(run_id, user_id, *decision)
                 # Los textos de plantilla (tools, fallbacks) no pasan por el modelo: se
                 # entregan de una vez, solo lo que no se haya entregado ya
                 emit((output.get("answer") or "")[emitted:])
