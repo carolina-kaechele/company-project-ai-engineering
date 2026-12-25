@@ -1,0 +1,46 @@
+FFFF.FFFFF                                                               [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert 0 != 0
+     +  where 0 = CompletedProcess(args=['services/api/.venv/bin/python3', '-c', 'import app.config'], returncode=0, stdout='', stderr='').returncode
+services/api/tests/test_owasp.py:34: AssertionError: assert 0 != 0
+E   AssertionError: assert 0 != 0
+     +  where 0 = CompletedProcess(args=['services/api/.venv/bin/python3', '-c', 'import app.config'], returncode=0, stdout='', stderr='').returncode
+services/api/tests/test_owasp.py:34: AssertionError: assert 0 != 0
+E   AssertionError: assert 0 != 0
+     +  where 0 = CompletedProcess(args=['services/api/.venv/bin/python3', '-c', 'import app.config'], returncode=0, stdout='', stderr='').returncode
+services/api/tests/test_owasp.py:34: AssertionError: assert 0 != 0
+E   AssertionError: assert 0 != 0
+     +  where 0 = CompletedProcess(args=['services/api/.venv/bin/python3', '-c', 'import app.config'], returncode=0, stdout='', stderr='').returncode
+services/api/tests/test_owasp.py:34: AssertionError: assert 0 != 0
+E   AssertionError: assert 201 == 401
+     +  where 201 = <Response [201 Created]>.status_code
+     +    where <Response [201 Created]> = post('/users', json={'email': 'atacante@example.com', 'password': 'Password123'})
+     +      where post = <starlette.testclient.TestClient object at 0x…>.post
+services/api/tests/test_owasp.py:48: AssertionError: assert 201 == 401
+E   AssertionError: assert 200 == 404
+     +  where 200 = <Response [200 OK]>.status_code
+     +    where <Response [200 OK]> = get('/api/incidents/results/export', headers={'Authorization': 'Bearer <token>'})
+     +      where get = <starlette.testclient.TestClient object at 0x…>.get
+services/api/tests/test_owasp.py:66: AssertionError: assert 200 == 404
+E   AssertionError: assert 200 == 401
+     +  where 200 = <Response [200 OK]>.status_code
+     +    where <Response [200 OK]> = get('/auth/me', headers={'Authorization': 'Bearer <token>'})
+     +      where get = <starlette.testclient.TestClient object at 0x…>.get
+services/api/tests/test_owasp.py:80: AssertionError: assert 200 == 401
+E   AssertionError: assert None
+     +  where None = <function match at 0x…>('^127\\.0\\.0\\.1:', '6333:6333')
+     +    where <function match at 0x…> = re.match
+services/api/tests/test_owasp.py:93: AssertionError: assert None
+E   KeyError: 'x-content-type-options'
+services/api/.venv/lib/python3.13/site-packages/httpx2/_models.py:326: KeyError: 'x-content-type-options'
+=========================== short test summary info ============================
+FAILED tests/test_owasp.py::test_c1_la_api_no_arranca_con_una_clave_de_firma_adivinable[cambia-esto]
+FAILED tests/test_owasp.py::test_c1_la_api_no_arranca_con_una_clave_de_firma_adivinable[]
+FAILED tests/test_owasp.py::test_c1_la_api_no_arranca_con_una_clave_de_firma_adivinable[corta]
+FAILED tests/test_owasp.py::test_c1_la_api_no_arranca_con_una_clave_de_firma_adivinable[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+FAILED tests/test_owasp.py::test_c2_un_desconocido_no_puede_crearse_una_cuenta
+FAILED tests/test_owasp.py::test_c3_nadie_descarga_el_analisis_de_otra_persona
+FAILED tests/test_owasp.py::test_c4_cambiar_la_contrasena_echa_a_quien_robo_la_sesion
+FAILED tests/test_owasp.py::test_c5_qdrant_no_se_publica_en_internet - Assert...
+FAILED tests/test_owasp.py::test_cabeceras_de_seguridad_tambien_en_los_errores
+9 failed, 1 passed in 4.02s

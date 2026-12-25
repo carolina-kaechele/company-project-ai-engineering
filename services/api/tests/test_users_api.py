@@ -6,15 +6,15 @@ OWNER = {"email": "qa@example.com", "password": "Password123"}
 OTHER = {"email": "otra@example.com", "password": "Password123"}
 
 
-def test_register_duplicate_email_is_neutral_409(client, auth_headers):
-    res = client.post("/users", json=OWNER)
+def test_register_duplicate_email_is_neutral_409(client, auth_headers, admin_headers):
+    res = client.post("/users", json=OWNER, headers=admin_headers)
     assert res.status_code == 409
     assert res.json() == {"detail": "No se ha podido crear la cuenta con esos datos"}
     assert OWNER["email"] not in res.text
 
 
-def test_update_to_taken_email_is_neutral_409(client, auth_headers):
-    assert client.post("/users", json=OTHER).status_code == 201
+def test_update_to_taken_email_is_neutral_409(client, auth_headers, register_user):
+    register_user(**OTHER)
     owner_id = get_user_by_email(OWNER["email"])["id"]
 
     res = client.put(f"/users/{owner_id}", json={"email": OTHER["email"]}, headers=auth_headers)

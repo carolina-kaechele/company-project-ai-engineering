@@ -60,6 +60,7 @@ def create_user(data: UserCreate, role: Role = Role.USER) -> dict:
             "hashed_password": hash_password(data.password),
             "is_active": True,
             "role": role.value,
+            "token_version": 0,
             "created_at": _now(),
         }
         users_table.insert(user)
@@ -82,7 +83,8 @@ def update_user(user_id: str, data: UserUpdate) -> dict | None:
     changes = data.model_dump(mode="json", exclude_none=True)
 
     with _write_lock:
-        if get_user_by_id(user_id) is None:
+        user = get_user_by_id(user_id)
+        if user is None:
             return None
 
         if "email" in changes:
@@ -92,6 +94,8 @@ def update_user(user_id: str, data: UserUpdate) -> dict | None:
 
         if "password" in changes:
             changes["hashed_password"] = hash_password(changes.pop("password"))
+            # Invalida los tokens ya emitidos: puede haberla cambiado porque se la robaron
+            changes["token_version"] = user.get("token_version", 0) + 1
 
         if changes:
             users_table.update(changes, U.id == user_id)

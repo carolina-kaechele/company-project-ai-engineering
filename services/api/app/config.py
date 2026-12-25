@@ -1,6 +1,7 @@
 """Configuración de la API leída de services/api/.env."""
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # services/api/.env (independiente del directorio desde el que se arranque)
@@ -12,6 +13,8 @@ class Settings(BaseSettings):
         env_file=ENV_PATH,
         env_file_encoding="utf-8",
         extra="ignore",
+        # Un error de validación no puede escribir una clave en los logs
+        hide_input_in_errors=True,
     )
 
     # Obligatoria: sin valor por defecto, la API no arranca si falta
@@ -34,6 +37,15 @@ class Settings(BaseSettings):
     # Orígenes permitidos por CORS (en .env, como lista JSON). Los tests e2e del
     # backoffice añaden su propio puerto
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:3001"]
+
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def _hard_to_guess(cls, value: str) -> str:
+        """Quien adivine esta clave firma tokens de cualquier usuario, también de un admin."""
+        if len(value) < 32 or len(set(value)) < 10:
+            raise ValueError("SECRET_KEY es demasiado débil. Genera una con: openssl rand -hex 32")
+        return value
 
 
 settings = Settings()

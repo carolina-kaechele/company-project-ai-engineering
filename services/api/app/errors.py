@@ -145,10 +145,24 @@ async def unhandled_error_handler(request: Request, exc: Exception):
     return JSONResponse(status_code=500, content=INTERNAL_ERROR)
 
 
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
+
+
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    return response
+
+
 def register_error_handlers(app: FastAPI) -> None:
     """Llamar ANTES de app.add_middleware(CORSMiddleware): el último middleware añadido
     es el más externo, así que CORS envuelve a catch_unhandled_errors."""
     app.middleware("http")(catch_unhandled_errors)
+    app.middleware("http")(add_security_headers)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(ApiError, api_error_handler)
     app.add_exception_handler(Exception, unhandled_error_handler)

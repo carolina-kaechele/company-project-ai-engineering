@@ -9,7 +9,9 @@ services:
   qdrant:
     image: qdrant/qdrant:latest
     ports:
-      - "6333:6333"
+      # Solo desde la propia máquina: Qdrant no tiene contraseña y Docker publica los
+      # puertos sin pasar por ufw
+      - "127.0.0.1:6333:6333"
     volumes:
       - qdrant_data:/qdrant/storage
     restart: unless-stopped

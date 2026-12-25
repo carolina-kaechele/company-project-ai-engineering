@@ -63,7 +63,7 @@ def main() -> None:
 
     # Todo temporal: grabar no toca Supabase, TinyDB ni los traces de desarrollo
     os.environ["DATABASE_URL"] = "sqlite://"
-    os.environ.setdefault("SECRET_KEY", "solo-para-grabar-traces")
+    os.environ.setdefault("SECRET_KEY", "clave-solo-para-grabar-traces-0001")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         os.environ["NEXOVA_DATA_DIR"] = folder
         from langgraph.checkpoint.memory import InMemorySaver

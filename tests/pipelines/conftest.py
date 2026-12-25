@@ -5,7 +5,7 @@ import tempfile
 import tinydb
 from tinydb.storages import MemoryStorage
 
-os.environ.setdefault("SECRET_KEY", "test-secret-key-solo-para-tests")
+os.environ.setdefault("SECRET_KEY", "test-secret-key-solo-para-tests-0001")
 os.environ.setdefault("DATABASE_URL", "sqlite://")
 os.environ.setdefault("NEXOVA_DATA_DIR", tempfile.mkdtemp(prefix="nexova-tests-"))
 

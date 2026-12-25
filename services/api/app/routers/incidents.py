@@ -28,14 +28,15 @@ router = APIRouter(
 
 MAX_FILE_SIZE = 50 * 1024 * 1024  # 50 MB
 
-# Último análisis en memoria (se pierde al reiniciar el servidor)
-_last_summary: dict | None = None
+# Último análisis de cada usuario, en memoria (se pierde al reiniciar el servidor).
+# Por usuario: si fuera uno global, cualquiera descargaría el de otra persona
+_last_summaries: dict[str, dict] = {}
 
 
 @router.post("/analyze")
-async def analyze_incidents(file: UploadFile = File(...)) -> dict:
-    global _last_summary
-
+async def analyze_incidents(
+    file: UploadFile = File(...), current_user: dict = Depends(get_current_user)
+) -> dict:
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=415, detail="El fichero debe tener extensión .csv.")
 
@@ -63,7 +64,7 @@ async def analyze_incidents(file: UploadFile = File(...)) -> dict:
         ) from None
 
     summary = analyze_rows(rows)
-    _last_summary = summary
+    _last_summaries[current_user["id"]] = summary
 
     return {
         "filename": file.filename,
@@ -73,14 +74,15 @@ async def analyze_incidents(file: UploadFile = File(...)) -> dict:
 
 
 @router.get("/results/export")
-def export_results() -> Response:
-    if _last_summary is None:
+def export_results(current_user: dict = Depends(get_current_user)) -> Response:
+    summary = _last_summaries.get(current_user["id"])
+    if summary is None:
         raise HTTPException(
             status_code=404,
             detail="Todavía no hay ningún análisis. Sube un CSV primero.",
         )
     return Response(
-        content=summary_to_csv(_last_summary),
+        content=summary_to_csv(summary),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="results.csv"'},
     )

@@ -1,7 +1,8 @@
 """Perfil del usuario autenticado (/profiles/me, API-042): cada usuario ve y edita solo
 el suyo, y solo cambian los campos enviados."""
+from app.auth_models import UserCreate
 from app.services.profiles import delete_profile_by_user_id, get_profile_by_user_id
-from app.services.users import get_user_by_email
+from app.services.users import create_user, get_user_by_email
 
 BASE = "/profiles/me"
 # Mismo email que el usuario de la fixture auth_headers (conftest.py)
@@ -12,17 +13,16 @@ def owner_profile() -> dict | None:
     return get_profile_by_user_id(get_user_by_email(OWNER_EMAIL)["id"])
 
 
-def other_user(client) -> str:
-    payload = {"email": "otra@example.com", "password": "Password123", "name": "Otra Persona"}
-    assert client.post("/users", json=payload).status_code == 201
-    return get_user_by_email("otra@example.com")["id"]
+def other_user() -> str:
+    data = UserCreate(email="otra@example.com", password="Password123", name="Otra Persona")
+    return create_user(data)["id"]
 
 
 # --- GET /profiles/me ---
 
 
 def test_perfil_devuelve_el_del_usuario_del_token(client, auth_headers):
-    other_user(client)
+    other_user()
 
     res = client.get(BASE, headers=auth_headers)
 
@@ -78,7 +78,7 @@ def test_editar_perfil_con_null_explicito_vacia_el_campo(client, auth_headers):
 
 
 def test_editar_perfil_no_toca_el_de_otro_usuario(client, auth_headers):
-    other_id = other_user(client)
+    other_id = other_user()
 
     client.put(BASE, json={"name": "Cambiado"}, headers=auth_headers)
 
@@ -86,7 +86,7 @@ def test_editar_perfil_no_toca_el_de_otro_usuario(client, auth_headers):
 
 
 def test_editar_perfil_no_permite_reasignarlo_a_otro_usuario(client, auth_headers):
-    other_id = other_user(client)
+    other_id = other_user()
     profile_before = owner_profile()
 
     res = client.put(BASE, json={"user_id": other_id, "name": "Intruso"}, headers=auth_headers)

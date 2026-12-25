@@ -20,9 +20,9 @@ VALID = {
 # --- 422 sin "input" ---
 
 
-def test_422_does_not_echo_the_password(client):
+def test_422_does_not_echo_the_password(client, admin_headers):
     password = "corta77"  # menos de 8 caracteres: no pasa la validación
-    res = client.post("/users", json={"email": "nuevo@example.com", "password": password})
+    res = client.post("/users", json={"email": "nuevo@example.com", "password": password}, headers=admin_headers)
 
     assert res.status_code == 422
     errors = res.json()["detail"]

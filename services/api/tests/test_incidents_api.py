@@ -252,13 +252,15 @@ def test_unhandled_error_is_generic_500_with_cors(client, auth_headers, monkeypa
 # --- El resto de rutas conserva el 422 de FastAPI ---
 
 
-def test_other_routes_keep_fastapi_422(client, auth_headers):
-    res = client.post("/users", json={})
+def test_other_routes_keep_fastapi_422(client, auth_headers, admin_headers):
+    res = client.post("/users", json={}, headers=admin_headers)
     assert res.status_code == 422
     assert isinstance(res.json()["detail"], list)
     assert "code" not in res.json()
 
-    assert client.post("/users", json={"email": "x@example.com", "password": "123"}).status_code == 422
+    assert client.post(
+        "/users", json={"email": "x@example.com", "password": "123"}, headers=admin_headers
+    ).status_code == 422
     assert client.post("/auth/login").status_code == 422
     assert client.put("/profiles/me", json={"foo": 1}, headers=auth_headers).status_code == 422
 
