@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/agent-memory`_
+_Última actualización: 2026-12-25 · rama `feature/agent-guardrails`_
 
 ## Hecho
 
@@ -106,6 +106,7 @@ _Última actualización: 2026-12-25 · rama `feature/agent-memory`_
 - **Endurecimiento, rama `feature/security-hardening`.** Límites con 429 en login, recuperación y escrituras (`app/services/rate_limit.py`), tope de tamaño de las peticiones (`app/body_limit.py`), contraseña actual para cambiar las credenciales propias y rotación de `SECRET_KEY` con `SECRET_KEY_PREVIOUS`. Informe: `docs/security/hardening-report.md`.
 - **Servidor MCP, rama `feature/mcp-oauth-tools`.** `mcps/company-tools` (puerto 8010, FastMCP + MCP Auth): tickets e inventario de solo lectura. La API emite los tokens (`app/services/oauth.py`, `uv run setup-mcp`). El agente consulta tickets e inventario solo por ahí: sin el servidor en marcha responde que no puede confirmarlo. Pendiente: probarlo en MCP Playground desde Codespaces.
 - **Memoria del agente, rama `feature/agent-memory`.** Propone, la persona decide y queda registrado (`app/agent/memory.py`, tablas `agent_memory` y `memory_proposal`, página `/memoria`). Una memoria por departamento. Diseño: `docs/agent/memory.md`.
+- **Harness del agente, rama `feature/agent-guardrails`.** System prompt propio de Soporte (`app/agent/prompts.py`) y capas de entrada, documentos y salida (`app/agent/harness.py`). Resumen en `GET /agent/guardrails`. Diseño y pruebas de abuso: `docs/agent/harness.md`.
 
 ## En curso / próximos pasos
 

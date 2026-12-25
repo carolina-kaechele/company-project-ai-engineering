@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
+from app.agent import harness
 from app.agent.actions import list_actions
 from app.agent.runner import AgentRunError, run_agent
 from app.agent.traces import load_trace
@@ -54,6 +55,25 @@ def read_run(run_id: str, access: Access = Depends(get_access)) -> dict:
         # 404 también si es de otra persona: no se confirma que la corrida exista
         raise HTTPException(status_code=404, detail="Corrida no encontrada")
     return trace
+
+
+class GuardrailCount(BaseModel):
+    guard: str
+    failure: harness.Failure
+    action: str
+    count: int
+
+
+@router.get(
+    "/guardrails", response_model=list[GuardrailCount],
+    dependencies=[Depends(require(Capability.VIEW_AUDIT))],
+)
+def read_guardrails(
+    hours: int = Query(default=24, ge=1, le=24 * 90),
+    session_id: str | None = Query(default=None, max_length=40),
+):
+    """Cuántas veces ha actuado cada guardrail, en las últimas horas o en una conversación."""
+    return harness.summary(hours, session_id)
 
 
 class AgentActionRead(BaseModel):

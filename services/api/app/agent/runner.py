@@ -9,6 +9,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from app.agent import actions
 from app.agent.graph import get_graph
+from app.agent.harness import guardrail_run
 from app.agent.memory import Context
 from app.agent.nodes import GenerationAborted
 from app.agent.traces import save_trace
@@ -82,32 +83,33 @@ def run_agent(
 
     clock = time.perf_counter()
     try:
-        for mode, chunk in graph.stream(
-            {"question": question}, config, stream_mode=["updates", "custom"]
-        ):
-            if cancelled():
-                raise GenerationAborted
-            if mode == "custom":
-                emit(chunk)
-                continue
-            for node, output in chunk.items():
-                now = time.perf_counter()
-                trace["steps"].append({
-                    "order": len(trace["steps"]) + 1,
-                    "node": node,
-                    "duration_ms": round((now - clock) * 1000, 1),
-                    "output": output,
-                })
-                clock = now
-                state.update(output)
-                if decision := actions.describe(node, output, state):
-                    actions.record(run_id, user_id, *decision)
-                    actions.audit_action(run_id, user_id, *decision[:2])
-                # Los textos de plantilla (tools, fallbacks) no pasan por el modelo: se
-                # entregan de una vez, solo lo que no se haya entregado ya
-                if answer := output.get("answer"):
-                    emit(answer[emitted:])
-                    emitted = len(answer)
+        with guardrail_run(run_id, session_id):
+            for mode, chunk in graph.stream(
+                {"question": question}, config, stream_mode=["updates", "custom"]
+            ):
+                if cancelled():
+                    raise GenerationAborted
+                if mode == "custom":
+                    emit(chunk)
+                    continue
+                for node, output in chunk.items():
+                    now = time.perf_counter()
+                    trace["steps"].append({
+                        "order": len(trace["steps"]) + 1,
+                        "node": node,
+                        "duration_ms": round((now - clock) * 1000, 1),
+                        "output": output,
+                    })
+                    clock = now
+                    state.update(output)
+                    if decision := actions.describe(node, output, state):
+                        actions.record(run_id, user_id, *decision)
+                        actions.audit_action(run_id, user_id, *decision[:2])
+                    # Los textos de plantilla (tools, fallbacks) no pasan por el modelo: se
+                    # entregan de una vez, solo lo que no se haya entregado ya
+                    if answer := output.get("answer"):
+                        emit(answer[emitted:])
+                        emitted = len(answer)
         final = graph.get_state(config).values
         trace.update(status="completed", answer=final["answer"], outcome=final["outcome"])
     except GenerationAborted:

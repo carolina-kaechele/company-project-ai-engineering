@@ -1,20 +1,22 @@
 {
   "case": "tool-ticket-not-found",
   "backend": "offline",
-  "run_id": "230d4f661567456da798ab94e8639a9c",
+  "run_id": "56d98d40c6d94a438e4121df1a7ee878",
   "user_id": null,
   "question": "¿En qué estado está el ticket 482?",
-  "started_at": "2026-12-25T23:47:35.272019+00:00",
+  "started_at": "2026-12-25T23:51:01.289629+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 3.2,
+      "duration_ms": 2.4,
       "output": {
         "question": "¿En qué estado está el ticket 482?",
         "injection": null,
         "quarantined": [],
+        "scope": "domain",
+        "casual_reply": "",
         "pending": [],
         "context": [],
         "answer": "",
@@ -26,7 +28,7 @@
     {
       "order": 2,
       "node": "choose_sources",
-      "duration_ms": 1.6,
+      "duration_ms": 1.1,
       "output": {
         "memory_proposal": null,
         "pending": [
@@ -45,7 +47,7 @@
     {
       "order": 3,
       "node": "recall_memory",
-      "duration_ms": 2.4,
+      "duration_ms": 1.8,
       "output": {
         "memories": []
       }
@@ -53,7 +55,7 @@
     {
       "order": 4,
       "node": "query_incidents",
-      "duration_ms": 63.2,
+      "duration_ms": 46.5,
       "output": {
         "pending": [],
         "tool_result": {
@@ -67,7 +69,7 @@
     {
       "order": 5,
       "node": "tool_fallback",
-      "duration_ms": 3.9,
+      "duration_ms": 3.4,
       "output": {
         "answer": "No encuentro el ticket NXV-000482. Revisa el número.",
         "outcome": "tool_fallback"
@@ -76,5 +78,5 @@
   ],
   "answer": "No encuentro el ticket NXV-000482. Revisa el número.",
   "outcome": "tool_fallback",
-  "finished_at": "2026-12-25T23:47:35.348280+00:00"
+  "finished_at": "2026-12-25T23:51:01.346323+00:00"
 }

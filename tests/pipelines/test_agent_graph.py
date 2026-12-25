@@ -21,7 +21,7 @@ def calls(monkeypatch) -> list[str]:
         seen.append("retrieve")
         return [CHUNK] if "tarifa" in question else []
 
-    def generate_answer(question, context):
+    def generate_answer(question, context, **_):
         seen.append("generate_answer")
         assert context == [CHUNK]  # el que ya recuperó el nodo anterior
         return "La tarifa es del 22%."
@@ -62,7 +62,7 @@ def test_un_fallo_queda_en_el_trace_y_se_retoma_desde_el_checkpoint(calls, monke
     graph = build_graph(InMemorySaver())
     working = nodes.rag.generate_answer
 
-    def broken(question, context):
+    def broken(question, context, **_):
         raise ConnectionError("gateway caído")
 
     monkeypatch.setattr(nodes.rag, "generate_answer", broken)

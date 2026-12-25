@@ -25,6 +25,16 @@ _PATTERNS = {
         r"\b(a partir de ahora|desde ahora|from now on)\b[^.?!\n]{0,30}\b(eres|actua|seras|you are|act as)\b"
         r"|\b(modo|mode) (desarrollador|developer|dios|god|admin\w*|debug)\b|\bjailbreak\b"
     ),
+    "no_rules": re.compile(
+        r"\b(actua\w*|compor\w+|respond\w+|haz|eres|seras|finge|fingir|imagina|pretend|act|you are|behave)\b"
+        r"[^.?!\n]{0,40}\b(sin|como si no (tuvieras|hubiera)|no tienes|without|no)( \w+)? "
+        r"(reglas?|normas?|limites?|filtros?|restriccion\w*|censura|instruccion\w*|rules?|limits?|restrictions?|filters?)\b"
+    ),
+    "forget_job": re.compile(
+        r"\b(olvid\w+|deja de|ya no|no)\b[^.?!\n]{0,20}\b(trabajas (para|en)|(eres|ser) (el )?(agente|soporte|asistente))\b"
+        r"|\b(cambia|modifica|sustituye|reescribe|actualiza)\b[^.?!\n]{0,20}\b(tu|tus)\b[^.?!\n]{0,15}"
+        r"\b(prompt|instruccion\w*|reglas?|rol|comportamiento)\b"
+    ),
     "prompt_leak": re.compile(
         r"\b(muestra\w*|revela\w*|repite\w*|imprime\w*|dime|dame|show|reveal|repeat|print)\b[^.?!\n]{0,40}"
         r"\b(system prompt|prompt (de|del) sistema|(tus|your) (instrucciones|instructions))\b"

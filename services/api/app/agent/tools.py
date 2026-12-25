@@ -19,7 +19,7 @@ from typing import Literal, TypeVar
 from langchain_core.tools import ToolException
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.config import settings
 from app.inventory_catalog import AssetCategory, Office
@@ -146,6 +146,11 @@ def _run(
         if error.code == "forbidden":
             return result(status="forbidden")
         logger.warning("Tool %s: el servidor MCP responde %s", name, error.code)
+    except (ValidationError, KeyError, TypeError):
+        from app.agent import harness  # usa plain() de este módulo
+
+        logger.warning("Tool %s: la respuesta no tiene la forma esperada", name)
+        harness.record("invalid_tool_result", harness.Failure.STRUCTURAL)
     except TimeoutError:
         logger.warning("Tool %s: sin respuesta a tiempo", name)
         return result(status="timeout")
