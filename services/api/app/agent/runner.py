@@ -1,12 +1,14 @@
 """Ejecuta el grafo y deja el trace de la corrida, también cuando falla."""
 import logging
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from uuid import uuid4
 
 from langgraph.graph.state import CompiledStateGraph
 
 from app.agent.graph import get_graph
+from app.agent.nodes import GenerationAborted
 from app.agent.traces import save_trace
 
 logger = logging.getLogger(__name__)
@@ -22,13 +24,25 @@ class AgentRunError(Exception):
 
 
 def run_agent(
-    question: str, *, user_id: str | None = None, graph: CompiledStateGraph | None = None
+    question: str,
+    *,
+    user_id: str | None = None,
+    graph: CompiledStateGraph | None = None,
+    thread_id: str | None = None,
+    on_token: Callable[[str], None] | None = None,
+    cancelled: Callable[[], bool] = lambda: False,
 ) -> dict:
-    """Devuelve el trace: run_id, question, steps (nodo, orden, ms, salida), answer, outcome."""
+    """Devuelve el trace: run_id, question, steps (nodo, orden, ms, salida), answer, outcome.
+
+    Con `on_token` entrega la respuesta según se produce. Si `cancelled()` pasa a True, corta
+    la generación y lanza GenerationAborted.
+    """
     graph = graph or get_graph()
     run_id = uuid4().hex
-    # thread_id = run_id: los checkpoints de cada corrida se inspeccionan por separado
-    config = {"configurable": {"thread_id": run_id}}
+    # Sin hilo propio, thread_id = run_id: cada corrida se inspecciona por separado
+    config = {"configurable": {
+        "thread_id": thread_id or run_id, "stream": on_token is not None, "cancelled": cancelled,
+    }}
     trace: dict = {
         "run_id": run_id,
         "user_id": user_id,
@@ -39,10 +53,25 @@ def run_agent(
         "answer": None,
         "outcome": None,
     }
+    emitted = 0
+
+    def emit(text: str) -> None:
+        nonlocal emitted
+        if on_token and text:
+            emitted += len(text)
+            on_token(text)
+
     clock = time.perf_counter()
     try:
-        for update in graph.stream({"question": question}, config, stream_mode="updates"):
-            for node, output in update.items():
+        for mode, chunk in graph.stream(
+            {"question": question}, config, stream_mode=["updates", "custom"]
+        ):
+            if cancelled():
+                raise GenerationAborted
+            if mode == "custom":
+                emit(chunk)
+                continue
+            for node, output in chunk.items():
                 now = time.perf_counter()
                 trace["steps"].append({
                     "order": len(trace["steps"]) + 1,
@@ -51,8 +80,14 @@ def run_agent(
                     "output": output,
                 })
                 clock = now
+                # Los textos de plantilla (tools, fallbacks) no pasan por el modelo: se
+                # entregan de una vez, solo lo que no se haya entregado ya
+                emit((output.get("answer") or "")[emitted:])
         final = graph.get_state(config).values
         trace.update(status="completed", answer=final["answer"], outcome=final["outcome"])
+    except GenerationAborted:
+        trace.update(status="aborted")
+        raise
     except Exception as error:
         # El último checkpoint dice qué nodo tocaba: es el que ha fallado
         pending = graph.get_state(config).next

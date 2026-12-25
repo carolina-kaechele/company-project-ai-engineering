@@ -43,6 +43,9 @@ uv run pytest            # o: .venv/Scripts/python -m pytest
 | POST   | `/rfp/tickets`                  | Registra un ticket de RFP en `analyzing` y lo notifica (requiere token) |
 | GET    | `/rfp/tickets`                  | Tickets de RFP, los más recientes primero |
 | GET    | `/rfp/events`                   | SSE con `rfp_ticket_created`. Ver `docs/realtime/sse-notifications.md` |
+| POST   | `/chat/sessions`                | Crea una conversación con el agente de soporte |
+| POST   | `/chat/sessions/{id}/close`     | La cierra |
+| WS     | `/chat/ws/{session_id}`         | Chat token a token. Ver `docs/realtime/websocket-chat.md` |
 | GET    | `/agent/runs/{run_id}`          | Trace de una corrida: nodos, orden y salida (quien la lanzó o un admin) |
 | POST   | `/api/incidents/analyze`        | Recibe un CSV (`multipart/form-data`, campo `file`) y devuelve el resumen en JSON |
 | GET    | `/api/incidents/results/export` | Descarga el último análisis como CSV                                              |

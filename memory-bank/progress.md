@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/sse-notifications`_
+_Última actualización: 2026-12-25 · rama `feature/websocket-chat`_
 
 ## Hecho
 
@@ -97,6 +97,7 @@ _Última actualización: 2026-12-25 · rama `feature/sse-notifications`_
 - **Agente de soporte con LangGraph, parte 1, rama `feature/langgraph-agent-base` (desde `feature/rag-knowledge-base`, PR #32).** Diseño: `docs/agent/support-agent.md`. Grafo en `services/api/app/agent/`, `POST /agent/query`, checkpoints en SQLite, traces en JSON y 5 evals en `tests/pipelines/`. Pendiente: grabar los traces con el modelo real (`scripts/record_agent_traces.py --live`).
 - **Agente, parte 2 (tools), rama `feature/langgraph-external-tools`.** Tools de solo lectura para tickets e inventario (en proceso, timeout de 4 s, fallback), elección de fuentes en `planner.py` y 6 evals más.
 - **Notificaciones SSE de RFP, rama `feature/sse-notifications`.** `GET /rfp/events`, `Last-Event-ID`, backoff y pub/sub en memoria (`app/services/pubsub.py`). El Hito 9 no está en el repo: solo se han creado las tablas `rfp` y `rfp_ticket`, su alta y su listado. Diseño: `docs/realtime/sse-notifications.md`.
+- **Chat de soporte por WebSocket, rama `feature/websocket-chat`.** `WS /chat/ws/{session_id}`, tokens en directo, abort real, historial en Supabase (`chat_session`, `chat_message`) y página `/soporte`. Los e2e arrancan la API con `data/eval/offline_backend.py`. Diseño: `docs/realtime/websocket-chat.md`.
 
 ## En curso / próximos pasos
 

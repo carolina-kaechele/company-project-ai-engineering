@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Iterator
 
 from data.process.rag import (
     COLLECTION_NAME,
@@ -143,13 +144,35 @@ def _generate(messages: list[dict]) -> str:
     return content.strip()
 
 
-def generate_answer(question: str, context: list[dict]) -> str:
-    """Arma el prompt con el contexto recuperado y devuelve la respuesta del modelo."""
-    messages = [
+def _generate_stream(messages: list[dict]) -> Iterator[str]:
+    """Como _generate(), pero entrega el texto según lo produce el modelo.
+
+    Si quien consume deja de iterar y cierra el generador, se cierra la conexión con el
+    gateway: el modelo deja de generar (y de gastar tokens).
+    """
+    with get_llm_client().chat.completions.create(
+        model=GENERATION_MODEL, messages=messages, temperature=0.2, stream=True
+    ) as stream:
+        for chunk in stream:
+            if chunk.choices and (text := chunk.choices[0].delta.content):
+                yield text
+
+
+def _answer_messages(question: str, context: list[dict]) -> list[dict]:
+    return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": build_prompt(question, context)},
     ]
-    return _generate(messages)
+
+
+def generate_answer(question: str, context: list[dict]) -> str:
+    """Arma el prompt con el contexto recuperado y devuelve la respuesta del modelo."""
+    return _generate(_answer_messages(question, context))
+
+
+def stream_answer(question: str, context: list[dict]) -> Iterator[str]:
+    """La misma respuesta que generate_answer(), token a token."""
+    return _generate_stream(_answer_messages(question, context))
 
 
 def query(question: str) -> str:

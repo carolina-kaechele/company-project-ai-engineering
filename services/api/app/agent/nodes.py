@@ -6,7 +6,11 @@ Nunca a rag.query(), que volvería a recuperar y escondería el flujo en un solo
 Las respuestas con datos de una tool se redactan con plantillas, no con el modelo: el
 estado de un ticket o un stock se copian tal cual y no se pueden inventar.
 """
+from contextlib import closing
 from datetime import datetime
+
+from langchain_core.runnables import RunnableConfig
+from langgraph.config import get_stream_writer
 
 from app.agent.planner import make_plan, rag_part
 from app.agent.rag_import import rag
@@ -22,6 +26,10 @@ NO_INFORMATION_ANSWER = (
 STATUS_LABELS = {
     "open": "abierto", "in_progress": "en curso", "resolved": "resuelto", "discarded": "descartado",
 }
+
+
+class GenerationAborted(Exception):
+    """Quien preguntaba ha interrumpido la respuesta."""
 
 
 def _append(state: AgentState, text: str, outcome: Outcome) -> AgentState:
@@ -136,8 +144,35 @@ def retrieve(state: AgentState) -> AgentState:
     return {**_done(state, "rag"), "context": rag.retrieve(state["rag_query"])}
 
 
-def generate(state: AgentState) -> AgentState:
-    return _append(state, rag.generate_answer(state["rag_query"], state["context"]), "answered")
+def generate(state: AgentState, config: RunnableConfig) -> AgentState:
+    """Con `stream` en la configuración, publica cada token en el modo `custom` de LangGraph.
+
+    `custom` y no `messages`: el RAG llama al gateway con el SDK de OpenAI, no con un chat
+    model de LangChain, y `messages` solo ve los tokens de estos últimos.
+    """
+    options = config.get("configurable", {})
+    if not options.get("stream"):
+        return _append(state, rag.generate_answer(state["rag_query"], state["context"]), "answered")
+
+    write = get_stream_writer()
+    cancelled = options["cancelled"]
+    parts: list[str] = []
+    if state.get("answer"):
+        write("\n\n")  # la separación que pone _append() entre las partes de la respuesta
+    # closing(): al abortar se cierra la conexión con el modelo, no solo se ignora el resto
+    with closing(rag.stream_answer(state["rag_query"], state["context"])) as tokens:
+        for token in tokens:
+            if cancelled():
+                raise GenerationAborted
+            if not parts:
+                token = token.lstrip()
+            if token:
+                parts.append(token)
+                write(token)
+    text = "".join(parts).strip()
+    if not text:
+        raise RuntimeError("El modelo de generación devolvió una respuesta vacía")
+    return _append(state, text, "answered")
 
 
 def no_information(state: AgentState) -> AgentState:

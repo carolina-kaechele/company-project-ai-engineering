@@ -11,7 +11,9 @@ Sirve para comprobar el flujo y el anclaje sin gastar tokens. No mide la calidad
 modelo real: para eso está `scripts/record_agent_traces.py --live`.
 """
 import math
+import os
 import re
+import time
 import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -68,11 +70,21 @@ def _generate(messages: list[dict]) -> str:
     return f"{text}\n\nFuente: {'; '.join(header.strip('[]') for header, _ in blocks)}"
 
 
+def _generate_stream(messages: list[dict]) -> Iterator[str]:
+    """La misma respuesta, palabra a palabra. OFFLINE_TOKEN_DELAY simula lo que tarda el
+    modelo (los tests e2e la usan para poder interrumpir a media respuesta)."""
+    delay = float(os.environ.get("OFFLINE_TOKEN_DELAY", "0"))
+    for word in re.findall(r"\S+\s*", _generate(messages)):
+        time.sleep(delay)
+        yield word
+
+
 @contextmanager
 def offline() -> Iterator[None]:
     with (
         patch.object(rag, "embed", _stems),
         patch.object(rag, "_search", _search),
         patch.object(rag, "_generate", _generate),
+        patch.object(rag, "_generate_stream", _generate_stream),
     ):
         yield
