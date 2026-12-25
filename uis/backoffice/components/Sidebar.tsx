@@ -17,6 +17,9 @@ export function Sidebar() {
               <NavLink href="/">Inicio</NavLink>
             </li>
             <li>
+              <NavLink href="/rfp">Solicitudes RFP</NavLink>
+            </li>
+            <li>
               <NavLink href="/incidencias">Incidencias</NavLink>
             </li>
             <li>

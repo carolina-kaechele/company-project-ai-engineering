@@ -40,6 +40,9 @@ uv run pytest            # o: .venv/Scripts/python -m pytest
 | GET    | `/api/health`                   | Comprobación de estado                                                            |
 | POST   | `/knowledge/query`              | Asistente comercial RAG: `{question}` → `{answer}` generado por el modelo (requiere token) |
 | POST   | `/agent/query`                  | Agente de soporte (LangGraph): `{question}` → `{run_id, answer}` (requiere token) |
+| POST   | `/rfp/tickets`                  | Registra un ticket de RFP en `analyzing` y lo notifica (requiere token) |
+| GET    | `/rfp/tickets`                  | Tickets de RFP, los más recientes primero |
+| GET    | `/rfp/events`                   | SSE con `rfp_ticket_created`. Ver `docs/realtime/sse-notifications.md` |
 | GET    | `/agent/runs/{run_id}`          | Trace de una corrida: nodos, orden y salida (quien la lanzó o un admin) |
 | POST   | `/api/incidents/analyze`        | Recibe un CSV (`multipart/form-data`, campo `file`) y devuelve el resumen en JSON |
 | GET    | `/api/incidents/results/export` | Descarga el último análisis como CSV                                              |

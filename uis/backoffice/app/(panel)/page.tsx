@@ -1,5 +1,6 @@
 import { AreasTable } from "@/components/AreasTable";
 import { EmptyPipeline } from "@/components/EmptyPipeline";
+import { RfpTickets } from "@/components/rfp/RfpTickets";
 import { StatCard } from "@/components/StatCard";
 import { AREAS, EMPRESA, LINEAS_SERVICIO, OFICINAS, SLA_SOPORTE, excesoSobreSla } from "@/lib/nexova";
 
@@ -14,6 +15,13 @@ export default function Home() {
           Punto de partida de las herramientas internas de {EMPRESA.nombreCompleto} para selección,
           formación, soporte, ventas, RRHH y dirección.
         </p>
+      </section>
+
+      <section aria-labelledby="rfp" className="space-y-4">
+        <h2 id="rfp" className="text-lg font-semibold text-[#27476E]">
+          Solicitudes RFP
+        </h2>
+        <RfpTickets />
       </section>
 
       <section aria-labelledby="empresa" className="space-y-4">

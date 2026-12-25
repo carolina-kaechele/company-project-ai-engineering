@@ -39,6 +39,11 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
     return user
 
 
+def token_expiry(token: str) -> float:
+    """`exp` de un token que get_current_user ya ha validado (segundos epoch)."""
+    return float(jwt.get_unverified_claims(token)["exp"])
+
+
 def require_admin(current_user: dict = Depends(get_current_user)) -> dict:
     """403 si el usuario autenticado no es admin."""
     if current_user["role"] != Role.ADMIN:
