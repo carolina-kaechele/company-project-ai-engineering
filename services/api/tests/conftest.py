@@ -35,6 +35,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import database  # noqa: E402
 from app.auth_models import Role, UserCreate  # noqa: E402
 from app.main import app  # noqa: E402
+from app.services.rate_limit import llm_limiter  # noqa: E402
 from app.services.users import create_user  # noqa: E402
 
 CSV_PATH = REPO_ROOT / "scripts" / "incidents-nexova.csv"
@@ -46,6 +47,7 @@ def clean_db():
     for db in (database.db, database.auth_db, database.incidents_db):
         db.drop_tables()
     database.create_db_and_tables()
+    llm_limiter.reset()
     yield
     SQLModel.metadata.drop_all(database.engine)
 

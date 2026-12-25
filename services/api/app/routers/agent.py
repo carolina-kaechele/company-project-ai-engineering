@@ -2,14 +2,20 @@
 
 - POST /agent/query: pregunta → respuesta. Convive con /knowledge/query.
 - GET /agent/runs/{run_id}: trace de una corrida (quien la lanzó o un admin).
+- GET /agent/actions: qué decidió el agente y por qué (solo admin).
 """
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from datetime import datetime
 
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlmodel import Session
+
+from app.agent.actions import list_actions
 from app.agent.runner import AgentRunError, run_agent
 from app.agent.traces import load_trace
 from app.auth_models import Role
-from app.deps import get_current_user
+from app.database import get_db
+from app.deps import get_current_user, limit_llm, require_admin
 
 router = APIRouter(prefix="/agent", tags=["agent"])
 
@@ -27,7 +33,7 @@ class AgentAnswer(BaseModel):
 
 
 @router.post("/query", response_model=AgentAnswer)
-def agent_query(body: AgentQuery, current_user: dict = Depends(get_current_user)) -> AgentAnswer:
+def agent_query(body: AgentQuery, current_user: dict = Depends(limit_llm)) -> AgentAnswer:
     try:
         trace = run_agent(body.question, user_id=current_user["id"])
     except AgentRunError as error:
@@ -47,3 +53,24 @@ def read_run(run_id: str, current_user: dict = Depends(get_current_user)) -> dic
         # 404 también si es de otra persona: no se confirma que la corrida exista
         raise HTTPException(status_code=404, detail="Corrida no encontrada")
     return trace
+
+
+class AgentActionRead(BaseModel):
+    created_at: datetime
+    agent_id: str
+    run_id: str
+    user_id: str | None
+    action: str
+    reason: str
+    needs_review: bool
+
+
+@router.get("/actions", response_model=list[AgentActionRead], dependencies=[Depends(require_admin)])
+def read_actions(
+    run_id: str | None = None,
+    needs_review: bool | None = None,
+    limit: int = Query(default=100, ge=1, le=500),
+    session: Session = Depends(get_db),
+):
+    """Las más recientes primero. `needs_review=true` es la cola de lo que revisa una persona."""
+    return list_actions(session, run_id=run_id, needs_review=needs_review, limit=limit)

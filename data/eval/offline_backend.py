@@ -63,9 +63,8 @@ def _generate(messages: list[dict]) -> str:
     if "CONTEXTO:\n" not in messages[-1]["content"]:
         # El planificador también usa este modelo; sin red deciden sus reglas
         raise ConnectionError("sin red: no hay modelo que elija las fuentes")
-    prompt = messages[-1]["content"]
-    context = prompt.split("CONTEXTO:\n", 1)[1].split("\n\nPREGUNTA DEL SDR:", 1)[0]
-    blocks = [block.split("\n", 1) for block in context.split("\n\n---\n\n")[:2]]
+    documents = re.findall(r"<documento>\n(.*?)\n</documento>", messages[-1]["content"], re.S)
+    blocks = [document.split("\n", 1) for document in documents[:2]]
     text = "\n\n".join(body for _, body in blocks)
     return f"{text}\n\nFuente: {'; '.join(header.strip('[]') for header, _ in blocks)}"
 

@@ -2,7 +2,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.auth_models import Role, UserCreate, UserOut, UserUpdate
-from app.deps import get_current_user, require_admin, require_self_or_admin
+from app.deps import (
+    get_current_user,
+    require_admin,
+    require_confirmation,
+    require_self_or_admin,
+)
 from app.services.users import (
     EmailAlreadyExistsError,
     create_user,
@@ -80,7 +85,7 @@ def edit_user(user_id: str, payload: UserUpdate, current_user: dict = Depends(ge
     return _to_user_out(user)
 
 
-@router.delete("/{user_id}", status_code=204)
+@router.delete("/{user_id}", status_code=204, dependencies=[Depends(require_confirmation)])
 def remove_user(user_id: str, current_user: dict = Depends(get_current_user)):
     """Borra el usuario y su perfil."""
     require_self_or_admin(user_id, current_user)

@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/owasp-top10-audit`_
+_Última actualización: 2026-12-25 · rama `feature/nist-security-practices`_
 
 ## Hecho
 
@@ -99,6 +99,7 @@ _Última actualización: 2026-12-25 · rama `feature/owasp-top10-audit`_
 - **Notificaciones SSE de RFP, rama `feature/sse-notifications`.** `GET /rfp/events`, `Last-Event-ID`, backoff y pub/sub en memoria (`app/services/pubsub.py`). El Hito 9 no está en el repo: solo se han creado las tablas `rfp` y `rfp_ticket`, su alta y su listado. Diseño: `docs/realtime/sse-notifications.md`.
 - **Chat de soporte por WebSocket, rama `feature/websocket-chat`.** `WS /chat/ws/{session_id}`, tokens en directo, abort real, historial en Supabase (`chat_session`, `chat_message`) y página `/soporte`. Los e2e arrancan la API con `data/eval/offline_backend.py`. Diseño: `docs/realtime/websocket-chat.md`.
 - **Auditoría OWASP Top 10, rama `feature/owasp-top10-audit`.** Informe en `docs/security/owasp-top10-report.md`: 5 críticas corregidas (clave JWT débil, alta pública, análisis compartido entre usuarios, tokens vivos tras cambiar la contraseña y Qdrant público). `POST /users` pasa a ser solo para admin y `SECRET_KEY` exige 32 caracteres. **Pendiente de ejecutar en el VPS:** `infra/harden-vps.sh`.
+- **Prácticas seguras de IA (NIST), rama `feature/nist-security-practices`.** Informe en `docs/security/nist-report.md`. Detección de inyección (`app/agent/guardrails.py`), 20 preguntas/min por persona, tabla `agent_action` y confirmación para acciones irreversibles. Pendiente fuera del código: contrato de encargado del tratamiento con el gateway.
 
 ## En curso / próximos pasos
 

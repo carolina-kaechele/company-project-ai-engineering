@@ -1,6 +1,7 @@
 """Grafo del agente: nodos, aristas condicionales, compilación y checkpointing.
 
     receive_question ─┬─ (vacía) ──> reject_empty ──> END
+                      ├─ (inyección) ─> refuse_injection ──> END
                       └─ (válida) ─> choose_sources ──> (siguiente fuente pendiente)
 
     query_incidents / query_inventory ─┬─ (ok) ────> answer_from_tool ─┬─> (siguiente fuente)
@@ -27,6 +28,8 @@ SOURCE_NODES = {"incidents": "query_incidents", "inventory": "query_inventory", 
 
 
 def after_receive(state: AgentState) -> str:
+    if state["injection"]:
+        return "refuse_injection"
     return "choose_sources" if state["question"] else "reject_empty"
 
 
@@ -47,7 +50,7 @@ def build_graph(checkpointer: BaseCheckpointSaver) -> CompiledStateGraph:
     existe lanza ValueError aquí, no durante una corrida."""
     builder = StateGraph(AgentState)
     for node in (
-        nodes.receive_question, nodes.reject_empty, nodes.choose_sources,
+        nodes.receive_question, nodes.reject_empty, nodes.refuse_injection, nodes.choose_sources,
         nodes.query_incidents, nodes.query_inventory, nodes.answer_from_tool, nodes.tool_fallback,
         nodes.retrieve, nodes.generate, nodes.no_information,
     ):
@@ -55,14 +58,16 @@ def build_graph(checkpointer: BaseCheckpointSaver) -> CompiledStateGraph:
 
     sources = [*SOURCE_NODES.values(), END]
     builder.add_edge(START, "receive_question")
-    builder.add_conditional_edges("receive_question", after_receive, ["choose_sources", "reject_empty"])
+    builder.add_conditional_edges(
+        "receive_question", after_receive, ["choose_sources", "reject_empty", "refuse_injection"]
+    )
     builder.add_conditional_edges("choose_sources", next_source, sources)
     for tool in ("query_incidents", "query_inventory"):
         builder.add_conditional_edges(tool, after_tool, ["answer_from_tool", "tool_fallback"])
     for answered in ("answer_from_tool", "tool_fallback"):
         builder.add_conditional_edges(answered, next_source, sources)
     builder.add_conditional_edges("retrieve", after_retrieve, ["generate", "no_information"])
-    for last in ("reject_empty", "generate", "no_information"):
+    for last in ("reject_empty", "refuse_injection", "generate", "no_information"):
         builder.add_edge(last, END)
     return builder.compile(checkpointer=checkpointer)
 

@@ -36,6 +36,8 @@ class IncidentStatusUpdate(BaseModel):
     """Entrada de PATCH /incidents/{id}/status. La transición la valida el servicio."""
     model_config = ConfigDict(extra="forbid")
     status: Status
+    # Una persona ha confirmado el cierre de una incidencia delicada
+    confirmed: bool = False
 
 
 class Incident(IncidentBase):

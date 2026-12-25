@@ -7,6 +7,7 @@ from app.deps import get_current_user
 from app.errors import ApiError
 from app.incident_models import Incident, IncidentCreate, IncidentStatusUpdate
 from app.services.incidents import (
+    ConfirmationRequiredError,
     InvalidTransitionError,
     change_status,
     create_incident,
@@ -134,7 +135,12 @@ def read_incident(incident_id: str):
 def update_status(incident_id: str, payload: IncidentStatusUpdate):
     """Solo transiciones de ALLOWED_TRANSITIONS. Actualiza updated_at."""
     try:
-        incident = change_status(incident_id, payload.status)
+        incident = change_status(incident_id, payload.status, confirmed=payload.confirmed)
+    except ConfirmationRequiredError:
+        raise ApiError(
+            409, "confirmation_required",
+            "Es una queja o afecta a datos personales: confirma que quieres cerrarla",
+        ) from None
     except InvalidTransitionError as error:
         raise ApiError(
             400, "invalid_transition", str(error),

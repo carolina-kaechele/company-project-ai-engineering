@@ -19,6 +19,7 @@ from app.chat_models import MESSAGE_MAX, ChatSession, ChatSessionCreate, ChatSes
 from app.config import settings
 from app.deps import get_current_user, token_expiry
 from app.services import chat as chat_service
+from app.services.rate_limit import RateLimitExceeded, llm_limiter
 from app.services.pubsub import SubscriberTooSlow, Subscription, pubsub
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -120,19 +121,21 @@ async def chat_socket(websocket: WebSocket, session_id: str) -> None:
         if chat is None:
             await websocket.close(NOT_FOUND)
             return
-        await _converse(websocket, chat, expires_at)
+        await _converse(websocket, chat, user["id"], expires_at)
     except WebSocketDisconnect:
         pass  # la generación sigue: al volver, el snapshot trae lo que falte
 
 
-async def _converse(websocket: WebSocket, chat: ChatSession, expires_at: float) -> None:
+async def _converse(
+    websocket: WebSocket, chat: ChatSession, user_id: str, expires_at: float
+) -> None:
     # Suscribirse antes de leer el historial, para no perder lo que ocurra entre medias
     with pubsub.subscribe(chat_service.channel(chat.session_id)) as subscription:
         event, seen = await run_in_threadpool(chat_service.snapshot, chat)
         await websocket.send_json(event)
         tasks = [
             asyncio.create_task(_send(websocket, subscription, event, seen)),
-            asyncio.create_task(_receive(websocket, chat)),
+            asyncio.create_task(_receive(websocket, chat, user_id)),
         ]
         try:
             done, _ = await asyncio.wait(
@@ -166,7 +169,7 @@ async def _send(
         await websocket.send_json(event)
 
 
-async def _receive(websocket: WebSocket, chat: ChatSession) -> None:
+async def _receive(websocket: WebSocket, chat: ChatSession, user_id: str) -> None:
     while True:
         try:
             message = _client_event.validate_json(await websocket.receive_text())
@@ -183,7 +186,13 @@ async def _receive(websocket: WebSocket, chat: ChatSession) -> None:
             else:
                 text = message.data.text
             if text:
+                llm_limiter.hit(user_id)
                 await run_in_threadpool(chat_service.send_message, chat, text)
+        except RateLimitExceeded as limited:
+            await _error(
+                websocket, chat, "rate_limited",
+                f"Has hecho demasiadas preguntas seguidas. Espera {limited.retry_after} s.",
+            )
         except chat_service.ChatBusyError:
             await _error(websocket, chat, "busy", "Espera a que termine la respuesta o interrúmpela.")
         except chat_service.ChatClosedError:

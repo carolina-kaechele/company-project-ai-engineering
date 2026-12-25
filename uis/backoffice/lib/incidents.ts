@@ -254,6 +254,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_type: "El valor no es válido.",
   invalid_value: "El valor no es válido.",
   validation_error: "Revisa los campos marcados.",
+  confirmation_required: "Hace falta confirmar el cierre.",
   not_found: "La incidencia ya no existe. Recarga el listado.",
   internal_error: statusErrorMessage(500),
   network_error: statusErrorMessage(0),
@@ -350,13 +351,14 @@ export function createIncident(data: IncidentCreate): Promise<Incident> {
 export function changeIncidentStatus(
   id: string,
   status: IncidentStatus,
+  confirmed = false,
 ): Promise<Incident> {
   return incidentRequest<Incident>(
     `/api/incidents/${encodeURIComponent(id)}/status`,
     {
       method: "PATCH",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(confirmed ? { status, confirmed } : { status }),
     },
   );
 }

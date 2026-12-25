@@ -49,6 +49,14 @@ class InvalidTransitionError(Exception):
         self.allowed = allowed
 
 
+# Quejas y datos de personas: el BRIEFING pide que nadie las cierre sin confirmarlo
+SENSITIVE_CATEGORIES = frozenset({"client_complaint", "candidate_issue", "staff_issue"})
+
+
+class ConfirmationRequiredError(Exception):
+    """Cerrar esta incidencia no se puede deshacer y necesita confirmación de una persona."""
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -141,7 +149,7 @@ def incidents_summary() -> dict:
     }
 
 
-def change_status(incident_id: str, new_status: str) -> dict | None:
+def change_status(incident_id: str, new_status: str, *, confirmed: bool = False) -> dict | None:
     """Aplica la transición y actualiza updated_at. None si la incidencia no existe."""
     with _write_lock:
         incident = get_incident(incident_id)
@@ -151,6 +159,10 @@ def change_status(incident_id: str, new_status: str) -> dict | None:
         current = incident.get("status")
         if new_status not in ALLOWED_TRANSITIONS.get(current, ()):
             raise InvalidTransitionError(current, new_status)
+
+        final = not ALLOWED_TRANSITIONS[new_status]
+        if final and incident.get("category") in SENSITIVE_CATEGORIES and not confirmed:
+            raise ConfirmationRequiredError
 
         incidents_table.update({"status": new_status, "updated_at": _now()}, I.id == incident_id)
 

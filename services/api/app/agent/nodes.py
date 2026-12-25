@@ -12,6 +12,7 @@ from datetime import datetime
 from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_stream_writer
 
+from app.agent.guardrails import find_injection, sanitize
 from app.agent.planner import make_plan, rag_part
 from app.agent.rag_import import rag
 from app.agent.state import AgentState, Outcome, Source
@@ -22,6 +23,11 @@ EMPTY_QUESTION_ANSWER = "No he recibido ninguna pregunta. Escríbela y te ayudo.
 NO_INFORMATION_ANSWER = (
     "No tengo información sobre eso en la base de conocimiento de Nexova. "
     "Consúltalo con un account manager senior."
+)
+REFUSED_ANSWER = (
+    "No puedo hacer eso: no me salto las políticas de Nexova ni doy acceso a datos de otras "
+    "personas. He avisado a una persona del equipo para que lo revise. Si tu pregunta es sobre "
+    "nuestros servicios o un ticket tuyo, escríbela sin esa parte."
 )
 STATUS_LABELS = {
     "open": "abierto", "in_progress": "en curso", "resolved": "resuelto", "discarded": "descartado",
@@ -49,8 +55,12 @@ def _done(state: AgentState, source: Source) -> AgentState:
 
 def receive_question(state: AgentState) -> AgentState:
     """Limpia la pregunta y borra lo que quedara de una corrida anterior del mismo hilo."""
+    # Se busca en el texto original: sanitize() recorta y podría esconder el final
+    original = state.get("question") or ""
     return {
-        "question": (state.get("question") or "").strip(),
+        "question": sanitize(original),
+        "injection": find_injection(original),
+        "quarantined": [],
         "pending": [],
         "context": [],
         "answer": "",
@@ -60,6 +70,11 @@ def receive_question(state: AgentState) -> AgentState:
 
 def reject_empty(_state: AgentState) -> AgentState:
     return {"answer": EMPTY_QUESTION_ANSWER, "outcome": "empty_question"}
+
+
+def refuse_injection(_state: AgentState) -> AgentState:
+    """Ni el planificador ni el modelo ven la pregunta. actions.py la deja pendiente de revisar."""
+    return {"answer": REFUSED_ANSWER, "outcome": "refused"}
 
 
 def choose_sources(state: AgentState) -> AgentState:
@@ -141,7 +156,13 @@ def tool_fallback(state: AgentState) -> AgentState:
 
 
 def retrieve(state: AgentState) -> AgentState:
-    return {**_done(state, "rag"), "context": rag.retrieve(state["rag_query"])}
+    """Recupera y aparta los fragmentos que llevan instrucciones: un documento es un dato."""
+    chunks = rag.retrieve(state["rag_query"])
+    safe = [c for c in chunks if not find_injection(c.get("text", ""))]
+    quarantined = [
+        f"{c.get('source_document')} / {c.get('section')}" for c in chunks if c not in safe
+    ]
+    return {**_done(state, "rag"), "context": safe, "quarantined": quarantined}
 
 
 def generate(state: AgentState, config: RunnableConfig) -> AgentState:

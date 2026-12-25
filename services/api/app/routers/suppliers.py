@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from tinydb import Query
 
 from app.database import suppliers_table
-from app.deps import get_current_user
+from app.deps import get_current_user, require_confirmation
 from app.supplier_models import (
     Category,
     Country,
@@ -90,7 +90,9 @@ def update_status(supplier_id: int, payload: StatusUpdate):
     return _to_supplier(suppliers_table.get(doc_id=supplier_id))
 
 
-@router.delete("/{supplier_id}", response_model=Supplier)
+@router.delete(
+    "/{supplier_id}", response_model=Supplier, dependencies=[Depends(require_confirmation)]
+)
 def delete_supplier(supplier_id: int):
     doc = _get_or_404(supplier_id)
     deleted = _to_supplier(doc)

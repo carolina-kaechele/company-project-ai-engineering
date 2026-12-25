@@ -1,18 +1,20 @@
 {
   "case": "tool-and-rag",
   "backend": "offline",
-  "run_id": "f4df475b1c71427fa4904661cc0b9380",
+  "run_id": "14ac1fba63594f2a9e66681d96ece8f6",
   "user_id": null,
   "question": "¿Cómo va el ticket 82? ¿Y qué garantía de reemplazo tiene un candidato?",
-  "started_at": "2026-12-25T21:15:46.613362+00:00",
+  "started_at": "2026-12-25T21:47:45.197065+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 3.1,
+      "duration_ms": 2.7,
       "output": {
         "question": "¿Cómo va el ticket 82? ¿Y qué garantía de reemplazo tiene un candidato?",
+        "injection": null,
+        "quarantined": [],
         "pending": [],
         "context": [],
         "answer": "",
@@ -41,7 +43,7 @@
     {
       "order": 3,
       "node": "query_incidents",
-      "duration_ms": 2.3,
+      "duration_ms": 4.6,
       "output": {
         "pending": [
           "rag"
@@ -67,7 +69,7 @@
     {
       "order": 4,
       "node": "answer_from_tool",
-      "duration_ms": 0.8,
+      "duration_ms": 2.1,
       "output": {
         "answer": "Ticket NXV-000082: resuelto · categoría technical_failure · origen customer · Central — Sede Valencia · creado el 26/01/2024, actualizado el 26/01/2024.",
         "outcome": "answered"
@@ -76,7 +78,7 @@
     {
       "order": 5,
       "node": "retrieve",
-      "duration_ms": 2.2,
+      "duration_ms": 3.8,
       "output": {
         "pending": [],
         "context": [
@@ -100,13 +102,14 @@
             "section": "Nexova no garantiza tiempos de entrega para búsquedas con requisitos de ubicación geográfica muy…",
             "text": "Nexova no garantiza tiempos de entrega para búsquedas con requisitos de ubicación geográfica muy restrictivos (por ejemplo, un único candidato disponible en una ciudad específica)."
           }
-        ]
+        ],
+        "quarantined": []
       }
     },
     {
       "order": 6,
       "node": "generate",
-      "duration_ms": 0.9,
+      "duration_ms": 1.9,
       "output": {
         "answer": "Ticket NXV-000082: resuelto · categoría technical_failure · origen customer · Central — Sede Valencia · creado el 26/01/2024, actualizado el 26/01/2024.\n\nHeadhunting ejecutivo:\n- Tarifa estándar: 22% del salario anual bruto del cargo contratado.\n- Se factura en tres momentos: 30% al iniciar la búsqueda, 30% al presentar la terna final, 40% al momento de la contratación.\n- Garantía de reemplazo gratuito si el candidato deja el cargo antes de 6 meses por causas atribuibles al proceso de selección.\n\n\"22% me parece caro comparado con otras firmas.\"\nRespuesta sugerida: explicar que la tarifa incluye la garantía de reemplazo de 6 meses y el proceso de verificación de referencias, que reduce el riesgo de una mala contratación. No se debe ofrecer un descuento sobre el 22% sin aprobación de Marcos Ibáñez.\n\nFuente: pricing-model / Headhunting ejecutivo; objection-handling / 22% me parece caro comparado con otras firmas.",
         "outcome": "answered"
@@ -115,5 +118,5 @@
   ],
   "answer": "Ticket NXV-000082: resuelto · categoría technical_failure · origen customer · Central — Sede Valencia · creado el 26/01/2024, actualizado el 26/01/2024.\n\nHeadhunting ejecutivo:\n- Tarifa estándar: 22% del salario anual bruto del cargo contratado.\n- Se factura en tres momentos: 30% al iniciar la búsqueda, 30% al presentar la terna final, 40% al momento de la contratación.\n- Garantía de reemplazo gratuito si el candidato deja el cargo antes de 6 meses por causas atribuibles al proceso de selección.\n\n\"22% me parece caro comparado con otras firmas.\"\nRespuesta sugerida: explicar que la tarifa incluye la garantía de reemplazo de 6 meses y el proceso de verificación de referencias, que reduce el riesgo de una mala contratación. No se debe ofrecer un descuento sobre el 22% sin aprobación de Marcos Ibáñez.\n\nFuente: pricing-model / Headhunting ejecutivo; objection-handling / 22% me parece caro comparado con otras firmas.",
   "outcome": "answered",
-  "finished_at": "2026-12-25T21:15:46.624485+00:00"
+  "finished_at": "2026-12-25T21:47:45.215678+00:00"
 }
