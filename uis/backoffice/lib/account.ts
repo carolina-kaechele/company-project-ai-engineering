@@ -13,6 +13,7 @@ export type Capability =
   | "read"
   | "create"
   | "update"
+  | "view_audit"
   | "delete"
   | "administer"
   | "all_departments";

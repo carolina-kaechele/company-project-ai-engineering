@@ -59,6 +59,11 @@ export function Sidebar() {
             <li>
               <NavLink href="/notas">Notas internas</NavLink>
             </li>
+            <Can capability="view_audit">
+              <li>
+                <NavLink href="/auditoria">Registro de auditoría</NavLink>
+              </li>
+            </Can>
             <Can capability="administer">
               <li>
                 <NavLink href="/admin/acceso">Usuarios y permisos</NavLink>

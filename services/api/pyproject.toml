@@ -32,6 +32,7 @@ seed = "app.seed:main"
 create-admin = "app.create_admin:main"
 seed-inventory = "app.seed_inventory:main"
 seed-access = "app.seed_access:main"
+seed-audit = "app.seed_audit:main"
 
 [tool.setuptools]
 packages = ["app", "app.agent", "app.routers", "app.services"]

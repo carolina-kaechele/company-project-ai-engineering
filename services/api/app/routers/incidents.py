@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
 
 from app.access_catalog import Capability
+from app.auditing import Auditor, get_auditor
 from app.deps import get_current_user
 from app.errors import ApiError
 from app.incident_models import Incident, IncidentCreate, IncidentStatusUpdate
@@ -103,11 +104,17 @@ def _not_found() -> ApiError:
 
 
 @router.post("", response_model=Incident, status_code=201)
-def create(payload: IncidentCreate, access: Access = Depends(require(Capability.CREATE))):
+def create(
+    payload: IncidentCreate,
+    access: Access = Depends(require(Capability.CREATE)),
+    auditor: Auditor = Depends(get_auditor),
+):
     """Alta de incidencia. Empieza en open y es del departamento de quien la registra."""
     if access.department_id is None:
         raise ApiError(403, "no_department", "Todavía no tienes departamento: pídeselo a un admin")
-    return create_incident(payload, access.department_id)
+    incident = create_incident(payload, access.department_id)
+    auditor.record("incident.created", "incident", incident["id"])
+    return incident
 
 
 @router.get("", response_model=list[Incident])
@@ -143,8 +150,10 @@ def read_incident(incident_id: str, access: Access = Depends(require(Capability.
 
 @router.patch("/{incident_id}/status", response_model=Incident)
 def update_status(
-    incident_id: str, payload: IncidentStatusUpdate,
+    incident_id: str,
+    payload: IncidentStatusUpdate,
     access: Access = Depends(require(Capability.UPDATE)),
+    auditor: Auditor = Depends(get_auditor),
 ):
     """Solo transiciones de ALLOWED_TRANSITIONS. Actualiza updated_at."""
     current = get_incident(incident_id)
@@ -165,4 +174,8 @@ def update_status(
         ) from None
     if incident is None:
         raise _not_found()
+    auditor.record(
+        "incident.status_changed", "incident", incident_id, department_id=department_of(incident),
+        before=current["status"], after=payload.status,
+    )
     return incident

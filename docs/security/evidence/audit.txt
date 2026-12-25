@@ -1,0 +1,14 @@
+test_la_base_de_datos_rechaza_cambiar_o_borrar[UPDATE audit_log SET actor_name = 'otra persona'] PASSED
+test_la_base_de_datos_rechaza_cambiar_o_borrar[DELETE FROM audit_log] PASSED
+test_la_aplicacion_no_tiene_ninguna_via_para_modificarlo PASSED
+test_alterar_una_entrada_rompe_la_cadena[UPDATE audit_log SET detail = '[]' WHERE id = 3] PASSED
+test_alterar_una_entrada_rompe_la_cadena[UPDATE audit_log SET actor_name = 'otra persona' WHERE id = 3] PASSED
+test_alterar_una_entrada_rompe_la_cadena[DELETE FROM audit_log WHERE id = 3] PASSED
+test_quien_que_cuando_y_desde_donde PASSED
+test_usuarios_roles_y_sesiones PASSED
+test_ver_el_perfil_de_un_candidato_queda_registrado PASSED
+test_un_agente_se_distingue_de_una_persona PASSED
+test_cada_rol_ve_lo_que_dice_el_briefing PASSED
+test_filtros_y_paginacion PASSED
+test_si_no_se_puede_registrar_la_accion_da_error PASSED
+======================== 13 passed, 1 warning in 40.69s ========================

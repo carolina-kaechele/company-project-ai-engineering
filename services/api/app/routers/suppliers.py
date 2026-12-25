@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from tinydb import Query
 
 from app.access_catalog import SUPPLIERS_DEPARTMENT, Capability
+from app.auditing import Auditor, get_auditor
 from app.database import suppliers_table
 from app.deps import get_current_user, require_confirmation
 from app.permissions import require_in
@@ -48,10 +49,11 @@ def _get_or_404(supplier_id: int):
 @router.post(
     "", response_model=Supplier, status_code=201, dependencies=[_allow(Capability.CREATE)]
 )
-def create_supplier(payload: SupplierCreate):
+def create_supplier(payload: SupplierCreate, auditor: Auditor = Depends(get_auditor)):
     doc = payload.model_dump(mode="json")
     doc["updated_at"] = _now()
     new_id = suppliers_table.insert(doc)
+    auditor.record("supplier.created", "supplier", new_id, department_id=SUPPLIERS_DEPARTMENT)
     return _to_supplier(suppliers_table.get(doc_id=new_id))
 
 
@@ -83,12 +85,18 @@ def get_supplier(supplier_id: int):
 @router.patch(
     "/{supplier_id}/rate", response_model=Supplier, dependencies=[_allow(Capability.UPDATE)]
 )
-def update_rate(supplier_id: int, payload: RateUpdate):
-    _get_or_404(supplier_id)
+def update_rate(
+    supplier_id: int, payload: RateUpdate, auditor: Auditor = Depends(get_auditor)
+):
+    before = _get_or_404(supplier_id)["monthly_rate"]
     # Trazabilidad: cada cambio de tarifa registra updated_at
     suppliers_table.update(
         {"monthly_rate": payload.monthly_rate, "updated_at": _now()},
         doc_ids=[supplier_id],
+    )
+    auditor.record(
+        "supplier.rate_changed", "supplier", supplier_id, department_id=SUPPLIERS_DEPARTMENT,
+        before=before, after=payload.monthly_rate,
     )
     return _to_supplier(suppliers_table.get(doc_id=supplier_id))
 
@@ -96,10 +104,16 @@ def update_rate(supplier_id: int, payload: RateUpdate):
 @router.patch(
     "/{supplier_id}/status", response_model=Supplier, dependencies=[_allow(Capability.UPDATE)]
 )
-def update_status(supplier_id: int, payload: StatusUpdate):
-    _get_or_404(supplier_id)
+def update_status(
+    supplier_id: int, payload: StatusUpdate, auditor: Auditor = Depends(get_auditor)
+):
+    before = _get_or_404(supplier_id)["status"]
     # updated_at NO cambia: en el CONTEXT es el timestamp de la última actualización de TARIFA
     suppliers_table.update({"status": payload.status.value}, doc_ids=[supplier_id])
+    auditor.record(
+        "supplier.status_changed", "supplier", supplier_id, department_id=SUPPLIERS_DEPARTMENT,
+        before=before, after=payload.status.value,
+    )
     return _to_supplier(suppliers_table.get(doc_id=supplier_id))
 
 
@@ -107,8 +121,12 @@ def update_status(supplier_id: int, payload: StatusUpdate):
     "/{supplier_id}", response_model=Supplier,
     dependencies=[_allow(Capability.DELETE), Depends(require_confirmation)],
 )
-def delete_supplier(supplier_id: int):
+def delete_supplier(supplier_id: int, auditor: Auditor = Depends(get_auditor)):
     doc = _get_or_404(supplier_id)
     deleted = _to_supplier(doc)
     suppliers_table.remove(doc_ids=[supplier_id])
+    auditor.record(
+        "supplier.deleted", "supplier", supplier_id,
+        department_id=SUPPLIERS_DEPARTMENT, name=deleted.name,
+    )
     return deleted

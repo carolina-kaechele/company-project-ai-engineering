@@ -11,6 +11,7 @@ from app.errors import register_error_handlers
 from app.routers import (
     access,
     agent,
+    audit,
     auth,
     chat,
     incidents,
@@ -54,6 +55,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(access.router)
 app.include_router(internal_reports.router)
+app.include_router(audit.router)
 app.include_router(profiles.router)
 app.include_router(incidents.router)
 app.include_router(suppliers.router)

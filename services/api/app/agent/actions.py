@@ -70,6 +70,25 @@ def record(run_id: str, user_id: str | None, action: str, reason: str, needs_rev
         logger.exception("run=%s no se ha podido guardar la acción %s", run_id, action)
 
 
+# Lo que el agente hace sobre datos de Nexova o que alguien tiene que revisar. El resto de sus
+# decisiones se queda en agent_action
+_AUDITED = {"called_incidents", "called_inventory", "refused", "quarantined_document"}
+
+
+def audit_action(run_id: str, user_id: str | None, action: str, reason: str) -> None:
+    """Deja en el registro de auditoría que lo hizo un proceso, y en nombre de quién."""
+    if action not in _AUDITED:
+        return
+    from app.services import audit
+    from app.services.users import get_user_by_id
+
+    user = get_user_by_id(user_id) if user_id else None
+    audit.record(
+        audit.Actor.process(AGENT_ID, f"run:{run_id}"), f"agent.{action}", "agent_run", run_id,
+        department_id=user.get("department_id") if user else None, on_behalf_of=user_id, reason=reason,
+    )
+
+
 def list_actions(
     session: Session, *, run_id: str | None = None, needs_review: bool | None = None, limit: int = 100
 ) -> list[AgentAction]:

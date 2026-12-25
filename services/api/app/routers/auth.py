@@ -1,7 +1,7 @@
 """Endpoints de autenticación: login con JWT, datos del usuario actual y contraseñas."""
 import logging
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.auth_models import (
@@ -15,10 +15,12 @@ from app.auth_models import (
     Token,
     UserUpdate,
 )
+from app.auditing import Auditor, get_auditor, origin_of
 from app.config import settings
 from app.deps import get_current_user
 from app.permissions import Access, get_access
 from app.security import create_access_token, hash_password, verify_password
+from app.services import audit
 from app.services.email import send_password_reset_email
 from app.services.password_reset import (
     consume_reset_token,
@@ -41,7 +43,7 @@ INVALID_RESET_TOKEN = "El enlace no es válido o ha caducado. Solicita uno nuevo
 
 
 @router.post("/login", response_model=Token)
-def login(form_data: OAuth2PasswordRequestForm = Depends()):
+def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
     """El campo username del formulario es el email (compatible con Authorize de /docs)."""
     user = get_user_by_email(form_data.username)
     password_ok = verify_password(
@@ -49,12 +51,19 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
         user["hashed_password"] if user else _DUMMY_HASH,
     )
     if user is None or not password_ok or not user["is_active"]:
+        # El email que no existe no se guarda: a veces ahí se escribe la contraseña por error
+        actor = (
+            audit.Actor.user(user, origin_of(request)) if user
+            else audit.Actor(audit.ActorType.USER, "unknown", "email desconocido", origin_of(request))
+        )
+        audit.record(actor, "auth.login_failed", "session")
         # Mensaje genérico: no revela si el email existe
         raise HTTPException(
             status_code=401,
             detail="Email o contraseña incorrectos",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    audit.record(audit.Actor.user(user, origin_of(request)), "auth.login_succeeded", "session")
     return Token(access_token=create_access_token(user))
 
 
@@ -96,7 +105,7 @@ def forgot_password(data: ForgotPasswordRequest, background_tasks: BackgroundTas
 
 
 @router.post("/reset-password", response_model=MessageOut)
-def reset_password(data: ResetPasswordRequest):
+def reset_password(data: ResetPasswordRequest, request: Request):
     """400 si el token no existe, ha caducado o ya se usó, o si el usuario ya no está activo.
     El token se marca como usado después de cambiar la contraseña, no antes."""
 
@@ -104,7 +113,12 @@ def reset_password(data: ResetPasswordRequest):
         user = get_user_by_id(user_id)
         if user is None or not user["is_active"]:
             return False
-        return update_user(user["id"], UserUpdate(password=data.new_password)) is not None
+        updated = update_user(user["id"], UserUpdate(password=data.new_password)) is not None
+        if updated:
+            audit.record(
+                audit.Actor.user(user, origin_of(request)), "auth.password_reset", "user", user["id"]
+            )
+        return updated
 
     if not consume_reset_token(data.token, apply_new_password):
         raise HTTPException(status_code=400, detail=INVALID_RESET_TOKEN)
@@ -115,6 +129,7 @@ def reset_password(data: ResetPasswordRequest):
 def change_password(
     data: ChangePasswordRequest,
     current_user: dict = Depends(get_current_user),
+    auditor: Auditor = Depends(get_auditor),
 ):
     """400 si la contraseña actual no es correcta (no 401: la sesión sigue siendo válida).
 
@@ -123,6 +138,7 @@ def change_password(
     if not verify_password(data.current_password, current_user["hashed_password"]):
         raise HTTPException(status_code=400, detail="La contraseña actual no es correcta")
     user = update_user(current_user["id"], UserUpdate(password=data.new_password))
+    auditor.record("auth.password_changed", "user", current_user["id"])
     # Un enlace de recuperación pedido antes ya no debe poder cambiarla
     invalidate_reset_tokens(current_user["id"])
     return PasswordChangedOut(
