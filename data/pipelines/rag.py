@@ -128,7 +128,7 @@ def build_prompt(question: str, context: list[dict]) -> str:
         context_text = "\n\n".join(blocks)
     else:
         context_text = NO_CONTEXT_MARKER
-    return f"CONTEXTO:\n{context_text}\n\nPREGUNTA DEL SDR:\n<pregunta>\n{_as_data(question.strip())}\n</pregunta>"
+    return f"CONTEXTO:\n{context_text}\n\nPREGUNTA:\n<pregunta>\n{_as_data(question.strip())}\n</pregunta>"
 
 
 def _generate(messages: list[dict]) -> str:
@@ -171,21 +171,25 @@ def _generate_stream(messages: list[dict]) -> Iterator[str]:
                 yield text
 
 
-def _answer_messages(question: str, context: list[dict]) -> list[dict]:
+def _answer_messages(question: str, context: list[dict], system_prompt: str) -> list[dict]:
     return [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": build_prompt(question, context)},
     ]
 
 
-def generate_answer(question: str, context: list[dict]) -> str:
-    """Arma el prompt con el contexto recuperado y devuelve la respuesta del modelo."""
-    return _generate(_answer_messages(question, context))
+def generate_answer(question: str, context: list[dict], *, system_prompt: str = SYSTEM_PROMPT) -> str:
+    """Arma el prompt con el contexto recuperado y devuelve la respuesta del modelo.
+
+    Cada agente pasa su `system_prompt`; por defecto, el del asistente comercial."""
+    return _generate(_answer_messages(question, context, system_prompt))
 
 
-def stream_answer(question: str, context: list[dict]) -> Iterator[str]:
+def stream_answer(
+    question: str, context: list[dict], *, system_prompt: str = SYSTEM_PROMPT
+) -> Iterator[str]:
     """La misma respuesta que generate_answer(), token a token."""
-    return _generate_stream(_answer_messages(question, context))
+    return _generate_stream(_answer_messages(question, context, system_prompt))
 
 
 def query(question: str) -> str:

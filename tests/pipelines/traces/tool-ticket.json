@@ -1,20 +1,22 @@
 {
   "case": "tool-ticket",
   "backend": "offline",
-  "run_id": "df2523f7a53c4749be7944d8efa8ce12",
+  "run_id": "0e3ed8e06b9546cebcf3c354a97b4482",
   "user_id": null,
   "question": "¿En qué estado está el ticket 82?",
-  "started_at": "2026-12-25T23:47:35.024261+00:00",
+  "started_at": "2026-12-25T23:51:01.070312+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 2.4,
+      "duration_ms": 1.9,
       "output": {
         "question": "¿En qué estado está el ticket 82?",
         "injection": null,
         "quarantined": [],
+        "scope": "domain",
+        "casual_reply": "",
         "pending": [],
         "context": [],
         "answer": "",
@@ -45,7 +47,7 @@
     {
       "order": 3,
       "node": "recall_memory",
-      "duration_ms": 2.0,
+      "duration_ms": 1.5,
       "output": {
         "memories": []
       }
@@ -53,7 +55,7 @@
     {
       "order": 4,
       "node": "query_incidents",
-      "duration_ms": 233.8,
+      "duration_ms": 207.8,
       "output": {
         "pending": [],
         "tool_result": {
@@ -77,7 +79,7 @@
     {
       "order": 5,
       "node": "answer_from_tool",
-      "duration_ms": 6.0,
+      "duration_ms": 5.1,
       "output": {
         "answer": "Ticket NXV-000082: resuelto · categoría technical_failure · origen customer · Central — Sede Valencia · creado el 26/01/2024, actualizado el 26/01/2024.",
         "outcome": "answered"
@@ -86,5 +88,5 @@
   ],
   "answer": "Ticket NXV-000082: resuelto · categoría technical_failure · origen customer · Central — Sede Valencia · creado el 26/01/2024, actualizado el 26/01/2024.",
   "outcome": "answered",
-  "finished_at": "2026-12-25T23:47:35.271046+00:00"
+  "finished_at": "2026-12-25T23:51:01.288936+00:00"
 }

@@ -113,7 +113,7 @@ La acción marcada como **hecho** está en este PR.
 |---|---|---|
 | No consta contrato con el gateway de modelos, ni en qué país procesa los datos | Alto. Tratar datos personales sin él incumple el RGPD | Firmarlo. Mientras tanto, el chat ya avisa de que no se escriban datos personales |
 | Las conversaciones se guardan sin fecha de borrado | Medio | Borrarlas a los 90 días; el plazo lo decide Dirección |
-| La respuesta del modelo no se revisa antes de mostrarla | Medio: podría citar mal un precio | Comprobar que las cifras de la respuesta están en los documentos recuperados |
+| ~~La respuesta del modelo no se revisa antes de mostrarla~~ | Resuelto | [Harness del agente](../agent/harness.md): cada cifra tiene que estar en los documentos |
 | Todos los usuarios ven los tickets de todos los departamentos | Medio | Proyecto Roles y Permisos |
 | El límite de peticiones está en memoria | Bajo con un solo proceso | Redis si hay varios |
 | Los traces guardan la pregunta entera | Bajo: solo los ve su autor o un admin | Mismo plazo de borrado que las conversaciones |

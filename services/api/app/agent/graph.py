@@ -3,6 +3,7 @@
     receive_question ─┬─ (vacía) ──> reject_empty ──> END
                       ├─ (inyección) ─> refuse_injection ──> END
                       ├─ (propuesta sin contestar) ─> settle_memory ─┐
+                      │                    (fuera de ámbito) ─> redirect ──> END
                       └─ (válida) ──────────────────────────────────> choose_sources ──> recall_memory
                                                                       ──> (siguiente fuente pendiente)
 
@@ -24,6 +25,8 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from app.agent import memory, nodes
+from app.agent.nodes import CONTRACT_ANSWER
+from app.agent.harness import Scope
 from app.agent.state import AgentState
 
 
@@ -48,6 +51,12 @@ def finish(state: AgentState) -> str:
     return "propose_memory" if state["memory_proposal"] else END
 
 
+def after_choose(state: AgentState) -> str:
+    if state["scope"] == Scope.MANIPULATION:
+        return "refuse_injection"
+    return "recall_memory" if state["scope"] == Scope.DOMAIN else "redirect"
+
+
 def next_source(state: AgentState) -> str:
     return SOURCE_NODES[state["pending"][0]] if state["pending"] else finish(state)
 
@@ -57,6 +66,8 @@ def after_tool(state: AgentState) -> str:
 
 
 def after_retrieve(state: AgentState) -> str:
+    if not state["context"] and CONTRACT_ANSWER in state["answer"]:
+        return finish(state)
     return "generate" if state["context"] else "no_information"
 
 
@@ -68,7 +79,7 @@ def build_graph(checkpointer: BaseCheckpointSaver) -> CompiledStateGraph:
         nodes.receive_question, nodes.reject_empty, nodes.refuse_injection, nodes.choose_sources,
         nodes.query_incidents, nodes.query_inventory, nodes.answer_from_tool, nodes.tool_fallback,
         nodes.retrieve, nodes.generate, nodes.no_information,
-        nodes.settle_memory, nodes.recall_memory, nodes.propose_memory,
+        nodes.redirect, nodes.settle_memory, nodes.recall_memory, nodes.propose_memory,
     ):
         builder.add_node(node.__name__, node)
 
@@ -79,16 +90,16 @@ def build_graph(checkpointer: BaseCheckpointSaver) -> CompiledStateGraph:
         ["choose_sources", "settle_memory", "reject_empty", "refuse_injection"],
     )
     builder.add_conditional_edges("settle_memory", after_settle, ["choose_sources", END])
-    builder.add_edge("choose_sources", "recall_memory")
+    builder.add_conditional_edges("choose_sources", after_choose, ["recall_memory", "redirect", "refuse_injection"])
     builder.add_conditional_edges("recall_memory", next_source, sources)
     for tool in ("query_incidents", "query_inventory"):
         builder.add_conditional_edges(tool, after_tool, ["answer_from_tool", "tool_fallback"])
     for answered in ("answer_from_tool", "tool_fallback"):
         builder.add_conditional_edges(answered, next_source, sources)
-    builder.add_conditional_edges("retrieve", after_retrieve, ["generate", "no_information"])
+    builder.add_conditional_edges("retrieve", after_retrieve, ["generate", "no_information", "propose_memory", END])
     for answered in ("generate", "no_information"):
         builder.add_conditional_edges(answered, finish, ["propose_memory", END])
-    for last in ("reject_empty", "refuse_injection", "propose_memory"):
+    for last in ("reject_empty", "refuse_injection", "redirect", "propose_memory"):
         builder.add_edge(last, END)
     return builder.compile(checkpointer=checkpointer)
 

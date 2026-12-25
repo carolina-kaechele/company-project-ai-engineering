@@ -43,6 +43,7 @@ uv run pytest            # o: .venv/Scripts/python -m pytest
 | *      | `/roles`, `/departments`        | Administración (solo admin). Ver `docs/security/roles-and-departments.md` |
 | PATCH  | `/users/{id}/assignment`        | Cambia el rol y/o el departamento de un usuario (solo admin) |
 | GET    | `/agent/memory`, `/agent/memory/proposals` | Lo que recuerda el agente y quién lo decidió. `DELETE /agent/memory/{id}` lo olvida (supervisor) |
+| GET    | `/agent/guardrails`             | Cuántas veces ha actuado cada guardrail (`hours`, `session_id`). Supervisor |
 | POST   | `/oauth/token`                  | Tokens del servidor MCP. Ver `mcps/company-tools/README.md` |
 | *      | `/candidates/...`               | Portal de candidatos y LinkedIn. Ver `docs/security/federated-auth.md` |
 | GET    | `/audit`, `/audit/verify`       | Registro de auditoría. Ver `docs/security/audit-log.md` |

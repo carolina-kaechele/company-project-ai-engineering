@@ -34,8 +34,12 @@ class AgentAction(SQLModel, table=True):
 def describe(node: str, output: dict, state: dict) -> tuple[str, str, bool] | None:
     """(acción, motivo, needs_review) de un paso del grafo. None si no decide nada."""
     if node == "refuse_injection":
-        return "refused", f"intento de inyección en la pregunta: {state.get('injection')}", True
+        return "refused", f"intento de inyección en la pregunta: {state.get('injection') or 'lo detecta el modelo'}", True
+    if node == "redirect":
+        return "redirected", f"fuera de su ámbito: {state['scope']}", False
     if node == "choose_sources":
+        if not output["pending"]:
+            return None
         who = "el modelo" if output["decided_by"] == "model" else "las reglas"
         return "chose_sources", f"{', '.join(output['pending'])} (lo decide {who})", False
     if node == "recall_memory" and output["memories"]:

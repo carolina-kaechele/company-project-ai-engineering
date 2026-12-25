@@ -151,7 +151,7 @@ engine = _build_engine(settings.DATABASE_URL)
 def create_db_and_tables() -> None:
     """Crea en Supabase las tablas que aún no existan (no borra nada)."""
     # Importar los modelos los registra en SQLModel.metadata
-    from app.agent import actions  # noqa: F401
+    from app.agent import actions, harness  # noqa: F401
     from app import audit_models, chat_models, memory_models, models, rfp_models  # noqa: F401
 
     SQLModel.metadata.create_all(engine)

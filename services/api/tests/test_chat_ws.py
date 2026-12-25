@@ -31,7 +31,7 @@ class FakeModel:
         self.pause_at: int | None = None
         self.gate = threading.Event()
 
-    def stream(self, question, _context):
+    def stream(self, question, _context, **_):
         self.questions.append(question)
         words = LONG_ANSWER if "larga" in question else ["Sobre ", "la ", "factura."]
         try:

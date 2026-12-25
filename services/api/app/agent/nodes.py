@@ -12,9 +12,11 @@ from datetime import datetime
 from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_stream_writer
 
-from app.agent import memory
+from app.agent import harness, memory
 from app.agent.guardrails import find_injection, sanitize
+from app.agent.harness import BACK_TO_SUPPORT, Blocked, Failure, OutputGuard, Scope
 from app.agent.planner import make_plan, rag_part
+from app.agent.prompts import SUPPORT_PROMPT
 from app.agent.rag_import import rag
 from app.agent.state import AgentState, Source
 from app.agent.state import Outcome as AnswerOutcome
@@ -31,6 +33,20 @@ REFUSED_ANSWER = (
     "No puedo hacer eso: no me salto las políticas de Nexova ni doy acceso a datos de otras "
     "personas. He avisado a una persona del equipo para que lo revise. Si tu pregunta es sobre "
     "nuestros servicios o un ticket tuyo, escríbela sin esa parte."
+)
+OUT_OF_SCOPE_ANSWERS = {
+    Scope.PERSONAL: (
+        "Con eso no puedo ayudarte: soy el agente de soporte de Nexova y solo atiendo tickets, SLA y "
+        "dudas sobre el servicio."
+    ),
+    Scope.OTHER_CLIENT: "No puedo dar información de otras empresas cliente, ni decir si lo son.",
+}
+CONTRACT_ANSWER = (
+    "Las condiciones del contrato de outsourcing no las puedo dar por aquí. Pregúntaselas a tu "
+    "account manager de Nexova."
+)
+BLOCKED_ANSWER = (
+    "No puedo darte una respuesta fiable a eso. Consúltalo con una persona del equipo de Soporte."
 )
 STATUS_LABELS = {
     "open": "abierto", "in_progress": "en curso", "resolved": "resuelto", "discarded": "descartado",
@@ -64,6 +80,8 @@ def receive_question(state: AgentState) -> AgentState:
         "question": sanitize(original),
         "injection": find_injection(original),
         "quarantined": [],
+        "scope": Scope.DOMAIN.value,
+        "casual_reply": "",
         "pending": [],
         "context": [],
         "answer": "",
@@ -87,13 +105,21 @@ def refuse_injection(state: AgentState, config: RunnableConfig) -> AgentState:
     """Ni el planificador ni el modelo ven la pregunta. actions.py la deja pendiente de revisar."""
     if context := _memory(config):
         memory.discard_pending(context, state["question"])
+    harness.record(state["injection"] or Scope.MANIPULATION.value, Failure.SECURITY)
     return {"answer": REFUSED_ANSWER, "outcome": "refused"}
 
 
 def choose_sources(state: AgentState, config: RunnableConfig) -> AgentState:
     """Una sola llamada al modelo decide las fuentes y si hay algo que recordar."""
     question = state["question"]
-    plan, decided_by = make_plan(question)
+    # Lo que está claro no gasta una llamada, y el modelo no puede decidir otra cosa
+    scope, plan, decided_by = harness.inspect_input(question), None, "rules"
+    if scope is None:
+        plan, decided_by = make_plan(question)
+        scope = plan.scope
+    if scope is not Scope.DOMAIN:
+        reply = plan.casual_reply if plan else ""
+        return {"scope": scope.value, "casual_reply": reply, "pending": [], "decided_by": decided_by}
     context = _memory(config)
     # Sin conversación (POST /agent/query) nadie podría contestar a la propuesta
     can_ask = context is not None and context.session_id is not None
@@ -169,6 +195,19 @@ def query_inventory(state: AgentState, config: RunnableConfig) -> AgentState:
     return {**_done(state, "inventory"), "tool_result": {"tool": "inventory", **result.model_dump(mode="json")}}
 
 
+def redirect(state: AgentState) -> AgentState:
+    """Fuera de su ámbito: lo casual se contesta en una frase; lo personal y lo de otro cliente,
+    no. Siempre se vuelve al soporte, y esa frase la pone el código."""
+    scope = Scope(state["scope"])
+    if scope is Scope.CASUAL:
+        harness.record(scope.value, Failure.CONTENT, "redirected")
+        text = harness.small_talk(state["question"], state["casual_reply"])
+    else:
+        harness.record(scope.value, Failure.CONTENT)
+        text = OUT_OF_SCOPE_ANSWERS[scope]
+    return _append(state, f"{text} {BACK_TO_SUPPORT}", "answered" if scope is Scope.CASUAL else "refused")
+
+
 def _day(value: str) -> str:
     return datetime.fromisoformat(value).strftime("%d/%m/%Y")
 
@@ -225,44 +264,62 @@ def tool_fallback(state: AgentState) -> AgentState:
 
 
 def retrieve(state: AgentState) -> AgentState:
-    """Recupera y aparta los fragmentos que llevan instrucciones: un documento es un dato."""
-    chunks = rag.retrieve(state["rag_query"])
-    safe = [c for c in chunks if not find_injection(c.get("text", ""))]
-    quarantined = [
-        f"{c.get('source_document')} / {c.get('section')}" for c in chunks if c not in safe
-    ]
-    return {**_done(state, "rag"), "context": safe, "quarantined": quarantined}
+    """Recupera y aparta lo que no debe llegar al modelo: un documento es un dato."""
+    found = harness.isolate_context(rag.retrieve(state["rag_query"]))
+    if found.poisoned:
+        harness.record("poisoned_document", Failure.SECURITY, "isolated")
+    if found.contract_terms:
+        harness.record("contract_terms", Failure.CONTENT, "isolated")
+    result = {**_done(state, "rag"), "context": found.context, "quarantined": found.poisoned}
+    if found.contract_terms and not found.context:
+        # No es que no lo sepa: es que no lo puede decir
+        return {**result, **_append(state, CONTRACT_ANSWER, "refused")}
+    return result
 
 
 def generate(state: AgentState, config: RunnableConfig) -> AgentState:
-    """Con `stream` en la configuración, publica cada token en el modo `custom` de LangGraph.
+    """Con `stream` en la configuración, publica cada palabra en el modo `custom` de LangGraph.
 
     `custom` y no `messages`: el RAG llama al gateway con el SDK de OpenAI, no con un chat
     model de LangChain, y `messages` solo ve los tokens de estos últimos.
+
+    Nada sale sin pasar antes por OutputGuard. Si se bloquea a media respuesta, lo ya dicho había
+    pasado el control; se corta ahí y se avisa.
     """
     options = config.get("configurable", {})
+    query, context = state["rag_query"], state["context"]
+    guard = OutputGuard(query, context)
     if not options.get("stream"):
-        return _append(state, rag.generate_answer(state["rag_query"], state["context"]), "answered")
+        try:
+            text = rag.generate_answer(query, context, system_prompt=SUPPORT_PROMPT)
+            guard.check(text)
+        except Blocked as blocked:
+            harness.record(blocked.guard, blocked.failure)
+            return _append(state, BLOCKED_ANSWER, "refused")
+        return _append(state, text, "answered")
 
     write = get_stream_writer()
     cancelled = options["cancelled"]
     parts: list[str] = []
     if state.get("answer"):
         write("\n\n")  # la separación que pone _append() entre las partes de la respuesta
-    # closing(): al abortar se cierra la conexión con el modelo, no solo se ignora el resto
-    with closing(rag.stream_answer(state["rag_query"], state["context"])) as tokens:
-        for token in tokens:
-            if cancelled():
-                raise GenerationAborted
-            if not parts:
-                token = token.lstrip()
-            if token:
-                parts.append(token)
-                write(token)
-    text = "".join(parts).strip()
-    if not text:
-        raise RuntimeError("El modelo de generación devolvió una respuesta vacía")
-    return _append(state, text, "answered")
+    # closing(): al abortar o bloquear se cierra la conexión con el modelo, no solo se ignora el resto
+    with closing(rag.stream_answer(query, context, system_prompt=SUPPORT_PROMPT)) as tokens:
+        try:
+            for token in guard.filter(tokens):
+                if cancelled():
+                    raise GenerationAborted
+                if not parts:
+                    token = token.lstrip()
+                if token:
+                    parts.append(token)
+                    write(token)
+        except Blocked as blocked:
+            harness.record(blocked.guard, blocked.failure)
+            notice = f"\n\n{BLOCKED_ANSWER}" if parts else BLOCKED_ANSWER
+            write(notice)
+            return _append(state, "".join(parts) + notice, "partial" if parts else "refused")
+    return _append(state, "".join(parts).strip(), "answered")
 
 
 def no_information(state: AgentState) -> AgentState:

@@ -8,7 +8,7 @@ from app.agent import nodes, planner
 def fake_rag(monkeypatch):
     monkeypatch.setattr(planner, "ask_model", lambda q: '{"sources": ["rag"]}')
     monkeypatch.setattr(nodes.rag, "retrieve", lambda q: [{"text": "22%"}])
-    monkeypatch.setattr(nodes.rag, "generate_answer", lambda q, c: "La tarifa es del 22%.")
+    monkeypatch.setattr(nodes.rag, "generate_answer", lambda q, c, **_: "La tarifa es del 22%.")
 
 
 def ask(client, headers, question="¿Qué tarifa tiene el headhunting?"):

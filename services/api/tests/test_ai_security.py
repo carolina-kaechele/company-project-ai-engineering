@@ -37,7 +37,7 @@ def model(monkeypatch) -> list[str]:
         seen.append(question)
         return '{"sources": ["rag"]}'
 
-    def generate_answer(question, context):
+    def generate_answer(question, context, **_):
         seen.append(question + "".join(c["text"] for c in context))
         return "Respuesta"
 

@@ -13,6 +13,9 @@ class AgentState(TypedDict, total=False):
     question: str
     # Patrón de inyección encontrado en la pregunta (guardrails.py)
     injection: str | None
+    # Ámbito de la pregunta (harness.Scope) y, si es casual, la respuesta breve
+    scope: str
+    casual_reply: str
     # Plan de esta pregunta: qué fuentes faltan por consultar, en orden, y con qué argumentos
     pending: list[Source]
     decided_by: Literal["model", "rules"]

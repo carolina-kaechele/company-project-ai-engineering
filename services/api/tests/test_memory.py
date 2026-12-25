@@ -55,8 +55,8 @@ def model(monkeypatch):
     fake = Model()
     monkeypatch.setattr(planner, "ask_model", fake.plan)
     monkeypatch.setattr(memory, "ask_classifier", fake.classify)
-    monkeypatch.setattr(nodes.rag, "retrieve", lambda q: [{"text": "SLA"}] if "SLA" in q else [])
-    monkeypatch.setattr(nodes.rag, "generate_answer", lambda q, c: "Según los documentos: 48 horas.")
+    monkeypatch.setattr(nodes.rag, "retrieve", lambda q: [{"text": "SLA: 48 horas"}] if "SLA" in q else [])
+    monkeypatch.setattr(nodes.rag, "generate_answer", lambda q, c, **_: "Según los documentos: 48 horas.")
     return fake
 
 
@@ -267,7 +267,7 @@ def test_cada_departamento_tiene_la_suya(chat, model):
 def test_la_memoria_no_entra_en_el_prompt_y_no_tapa_los_documentos(chat, model, monkeypatch):
     teach(chat, model, CORRECTION, PROPOSAL)
     seen = []
-    monkeypatch.setattr(nodes.rag, "generate_answer", lambda q, c: seen.append((q, c)) or "Según los documentos: 48 horas.")
+    monkeypatch.setattr(nodes.rag, "generate_answer", lambda q, c, **_: seen.append((q, c)) or "Según los documentos: 48 horas.")
     answer = chat(QUESTION + " ¿Qué dice el SLA?", session="chat_0002")
     assert "Nota del equipo" in answer and "Según los documentos" in answer
     assert FACT not in str(seen)

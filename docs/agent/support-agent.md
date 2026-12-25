@@ -8,7 +8,8 @@ flowchart LR
   RQ -->|vacía| RE[reject_empty] --> F((fin))
   RQ -->|inyección| RI[refuse_injection] --> F
   RQ -->|propuesta sin contestar| SM[settle_memory] --> CS
-  RQ -->|válida| CS[choose_sources] --> RM[recall_memory]
+  RQ -->|válida| CS[choose_sources] -->|de soporte| RM[recall_memory]
+  CS -->|fuera de su ámbito| RD[redirect] --> F
   RM -->|tickets| QI[query_incidents]
   RM -->|stock| QV[query_inventory]
   RM -->|documentos| R[retrieve]
@@ -28,6 +29,7 @@ flowchart LR
 | Elección de fuentes | `services/api/app/agent/planner.py` |
 | Tools (cliente MCP) | `services/api/app/agent/tools.py` |
 | Aristas, compilación y checkpointer | `services/api/app/agent/graph.py` |
+| Harness ([diseño](./harness.md)) | `services/api/app/agent/harness.py`, `prompts.py` |
 | Memoria ([diseño](./memory.md)) | `services/api/app/agent/memory.py` |
 | Ejecución y traces | `services/api/app/agent/runner.py`, `traces.py` |
 | Endpoints | `services/api/app/routers/agent.py` |
