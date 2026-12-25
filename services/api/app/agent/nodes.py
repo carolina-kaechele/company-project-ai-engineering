@@ -12,11 +12,14 @@ from datetime import datetime
 from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_stream_writer
 
+from app.agent import memory
 from app.agent.guardrails import find_injection, sanitize
 from app.agent.planner import make_plan, rag_part
 from app.agent.rag_import import rag
-from app.agent.state import AgentState, Outcome, Source
+from app.agent.state import AgentState, Source
+from app.agent.state import Outcome as AnswerOutcome
 from app.agent.tools import InventoryQuery, TicketQuery, lookup_inventory, lookup_tickets
+from app.memory_models import Outcome
 from incidents_core.incident_model import BRANCHES
 
 EMPTY_QUESTION_ANSWER = "No he recibido ninguna pregunta. Escríbela y te ayudo."
@@ -38,7 +41,7 @@ class GenerationAborted(Exception):
     """Quien preguntaba ha interrumpido la respuesta."""
 
 
-def _append(state: AgentState, text: str, outcome: Outcome) -> AgentState:
+def _append(state: AgentState, text: str, outcome: AnswerOutcome) -> AgentState:
     """Añade una parte a la respuesta: una pregunta puede necesitar varias fuentes."""
     previous = state.get("outcome")
     if previous and previous != outcome:
@@ -65,28 +68,90 @@ def receive_question(state: AgentState) -> AgentState:
         "context": [],
         "answer": "",
         "outcome": None,
+        "memory_proposal": None,
+        "memories": [],
     }
 
 
-def reject_empty(_state: AgentState) -> AgentState:
+def _memory(config: RunnableConfig) -> memory.Context | None:
+    return config.get("configurable", {}).get("memory")
+
+
+def reject_empty(state: AgentState, config: RunnableConfig) -> AgentState:
+    if context := _memory(config):
+        memory.discard_pending(context, state["question"])
     return {"answer": EMPTY_QUESTION_ANSWER, "outcome": "empty_question"}
 
 
-def refuse_injection(_state: AgentState) -> AgentState:
+def refuse_injection(state: AgentState, config: RunnableConfig) -> AgentState:
     """Ni el planificador ni el modelo ven la pregunta. actions.py la deja pendiente de revisar."""
+    if context := _memory(config):
+        memory.discard_pending(context, state["question"])
     return {"answer": REFUSED_ANSWER, "outcome": "refused"}
 
 
-def choose_sources(state: AgentState) -> AgentState:
+def choose_sources(state: AgentState, config: RunnableConfig) -> AgentState:
+    """Una sola llamada al modelo decide las fuentes y si hay algo que recordar."""
     question = state["question"]
     plan, decided_by = make_plan(question)
+    context = _memory(config)
+    # Sin conversación (POST /agent/query) nadie podría contestar a la propuesta
+    can_ask = context is not None and context.session_id is not None
+    proposal = memory.find_proposal(plan.memory_proposal, question) if can_ask else None
     return {
-        "pending": plan.sources,
+        "memory_proposal": {**proposal.model_dump(mode="json"), "message": question} if proposal else None,
+        # Si la propuesta no pasa los controles, el mensaje se responde como cualquier otro
+        "pending": plan.sources or ([] if proposal else ["rag"]),
         "decided_by": decided_by,
         "ticket_query": plan.ticket_query.model_dump(exclude_none=True),
         "inventory_query": plan.inventory_query.model_dump(exclude_none=True, mode="json"),
         "rag_query": rag_part(question) if len(plan.sources) > 1 else question,
     }
+
+
+# --- Memoria -----------------------------------------------------------------------
+
+
+def settle_memory(state: AgentState, config: RunnableConfig) -> AgentState:
+    """Hay una propuesta sin contestar: el mensaje se mira primero contra ella."""
+    context, message = _memory(config), state["question"]
+    proposal = memory.pending(context.session_id)
+    decision = memory.classify(proposal, message)
+    row = memory.settle(context, proposal, decision, message)
+    text = {
+        Outcome.APPROVED: f"Hecho, lo recordaré: {row.saved_fact}",
+        Outcome.EDITED: f"Hecho, lo recordaré con tu cambio: {row.saved_fact}",
+        Outcome.REJECTED: "De acuerdo, no lo guardo.",
+        Outcome.DISCARDED: "No he guardado lo que te propuse, porque no me ha quedado claro que quisieras.",
+        Outcome.BLOCKED: "Eso no lo puedo guardar: no recuerdo datos de candidatos, salarios ni datos personales.",
+    }[row.outcome]
+    # Sin una decisión clara, el mensaje entero es una pregunta normal
+    rest = message if decision.decision == "unclear" else decision.rest.strip()
+    return {**_append(state, text, "answered"), "question": rest}
+
+
+def recall_memory(state: AgentState, config: RunnableConfig) -> AgentState:
+    """Lo que el equipo ya enseñó sobre esto, con quién lo dijo y cuándo. Va aparte de los
+    documentos y no entra en el prompt: no puede cambiar lo que responde el modelo."""
+    context = _memory(config)
+    found = memory.recall(context.department_id, state["question"]) if context else []
+    if not found:
+        return {"memories": []}
+    notes = "\n".join(
+        f"Nota del equipo ({m.approved_by}, {m.created_at:%d/%m/%Y}): {m.fact}" for m in found
+    )
+    return {**_append(state, notes, "answered"), "memories": [{"id": m.id, "fact": m.fact} for m in found]}
+
+
+def propose_memory(state: AgentState, config: RunnableConfig) -> AgentState:
+    """El último paso: si se interrumpe la respuesta, no queda una propuesta que nadie ha visto."""
+    data = dict(state["memory_proposal"])
+    message = data.pop("message")
+    proposal = memory.Proposal(**data)
+    memory.open_proposal(_memory(config), proposal, message)
+    return _append(
+        state, f"¿Quieres que recuerde esto para la próxima vez? «{proposal.fact}»", "answered"
+    )
 
 
 # --- Tools -------------------------------------------------------------------------
@@ -202,4 +267,6 @@ def generate(state: AgentState, config: RunnableConfig) -> AgentState:
 
 def no_information(state: AgentState) -> AgentState:
     """Nada superó min_score: se dice, en vez de forzar al modelo con un contexto vacío."""
+    if state.get("memories"):
+        return {"outcome": "answered"}  # ya lo responde la nota del equipo
     return _append(state, NO_INFORMATION_ANSWER, "no_information")

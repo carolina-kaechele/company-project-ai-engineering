@@ -57,6 +57,9 @@ export function Sidebar() {
               <NavLink href="/soporte">Agente de soporte</NavLink>
             </li>
             <li>
+              <NavLink href="/memoria">Memoria del agente</NavLink>
+            </li>
+            <li>
               <NavLink href="/notas">Notas internas</NavLink>
             </li>
             <Can capability="view_audit">

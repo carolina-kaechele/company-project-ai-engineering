@@ -9,6 +9,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from app.agent import actions
 from app.agent.graph import get_graph
+from app.agent.memory import Context
 from app.agent.nodes import GenerationAborted
 from app.agent.traces import save_trace
 from app.services import oauth
@@ -36,6 +37,7 @@ def run_agent(
     on_token: Callable[[str], None] | None = None,
     cancelled: Callable[[], bool] = lambda: False,
     user: dict | None = None,
+    session_id: str | None = None,
 ) -> dict:
     """Devuelve el trace: run_id, question, steps (nodo, orden, ms, salida), answer, outcome.
 
@@ -44,12 +46,18 @@ def run_agent(
 
     `user` es quien pregunta: el agente consulta con su rol y su departamento. Sin él, las tools
     no tienen token y responden con el fallback.
+
+    Con `session_id` hay una conversación: solo ahí puede proponer recordar algo.
     """
     graph = graph or get_graph()
     user_id = user["id"] if user else None
     run_id = uuid4().hex
     # Sin hilo propio, thread_id = run_id: cada corrida se inspecciona por separado
+    memory = Context(
+        session_id=session_id, department_id=user["department_id"], user_id=user["id"], user_name=user["email"]
+    ) if user and user.get("department_id") else None
     config = {"configurable": {
+        "memory": memory,
         "thread_id": thread_id or run_id, "stream": on_token is not None, "cancelled": cancelled,
         "mcp_token": lambda: oauth.mcp_token(user, oauth.AGENT_CLIENT, AGENT_SCOPES, minutes=1),
     }}
@@ -97,7 +105,9 @@ def run_agent(
                     actions.audit_action(run_id, user_id, *decision[:2])
                 # Los textos de plantilla (tools, fallbacks) no pasan por el modelo: se
                 # entregan de una vez, solo lo que no se haya entregado ya
-                emit((output.get("answer") or "")[emitted:])
+                if answer := output.get("answer"):
+                    emit(answer[emitted:])
+                    emitted = len(answer)
         final = graph.get_state(config).values
         trace.update(status="completed", answer=final["answer"], outcome=final["outcome"])
     except GenerationAborted:

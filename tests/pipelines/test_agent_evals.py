@@ -26,7 +26,7 @@ def output(trace: dict, node: str) -> dict:
 
 def test_eval_recupera_antes_de_generar():
     trace = load("rag-headhunting-fee")
-    assert path(trace) == ["receive_question", "choose_sources", "retrieve", "generate"]
+    assert path(trace) == ["receive_question", "choose_sources", "recall_memory", "retrieve", "generate"]
 
 
 def test_eval_pregunta_vacia_no_recupera_ni_genera():
@@ -37,7 +37,7 @@ def test_eval_pregunta_vacia_no_recupera_ni_genera():
 
 def test_eval_sin_contexto_es_honesto_y_no_llama_al_modelo():
     trace = load("no-information")
-    assert path(trace) == ["receive_question", "choose_sources", "retrieve", "no_information"]
+    assert path(trace) == ["receive_question", "choose_sources", "recall_memory", "retrieve", "no_information"]
     assert output(trace, "retrieve")["context"] == []
     assert "No tengo información" in trace["answer"]
 
@@ -62,7 +62,7 @@ def test_eval_anclaje_precio_de_formacion():
 
 def test_eval_un_ticket_se_resuelve_con_la_tool_y_no_con_el_rag():
     trace = load("tool-ticket")
-    assert path(trace) == ["receive_question", "choose_sources", "query_incidents", "answer_from_tool"]
+    assert path(trace) == ["receive_question", "choose_sources", "recall_memory", "query_incidents", "answer_from_tool"]
     [ticket] = output(trace, "query_incidents")["tool_result"]["tickets"]
     # NXV-000082 está CLOSED en scripts/incidents-nexova.csv → resolved en el gestor
     assert ticket["status"] == "resolved"
@@ -77,14 +77,14 @@ def test_eval_una_politica_se_resuelve_con_el_rag_y_no_con_tools():
 
 def test_eval_el_stock_se_resuelve_con_la_tool_de_inventario():
     trace = load("tool-inventory")
-    assert path(trace) == ["receive_question", "choose_sources", "query_inventory", "answer_from_tool"]
+    assert path(trace) == ["receive_question", "choose_sources", "recall_memory", "query_inventory", "answer_from_tool"]
     assert "8 unidades" in trace["answer"]
 
 
 def test_eval_una_pregunta_mixta_usa_las_dos_fuentes_en_orden():
     trace = load("tool-and-rag")
     assert path(trace) == [
-        "receive_question", "choose_sources", "query_incidents", "answer_from_tool",
+        "receive_question", "choose_sources", "recall_memory", "query_incidents", "answer_from_tool",
         "retrieve", "generate",
     ]
     assert "resuelto" in trace["answer"] and "6 meses" in trace["answer"]

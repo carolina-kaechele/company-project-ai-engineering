@@ -21,7 +21,7 @@ def test_responde_y_el_trace_se_puede_consultar(client, auth_headers):
     assert set(response.json()) == {"run_id", "answer"}
 
     trace = client.get(f"/agent/runs/{response.json()['run_id']}", headers=auth_headers).json()
-    assert [s["node"] for s in trace["steps"]] == ["receive_question", "choose_sources", "retrieve", "generate"]
+    assert [s["node"] for s in trace["steps"]] == ["receive_question", "choose_sources", "recall_memory", "retrieve", "generate"]
 
 
 def test_pregunta_vacia_la_resuelve_el_grafo(client, auth_headers):

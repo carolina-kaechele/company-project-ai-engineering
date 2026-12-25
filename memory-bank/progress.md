@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/mcp-oauth-tools`_
+_Última actualización: 2026-12-25 · rama `feature/agent-memory`_
 
 ## Hecho
 
@@ -105,6 +105,7 @@ _Última actualización: 2026-12-25 · rama `feature/mcp-oauth-tools`_
 - **Login con LinkedIn para candidatos, rama `feature/federated-auth`.** Portal en `/candidatos` (backoffice), cuentas con `audience = candidate` sin acceso al panel, `uv run seed-candidates`. Pendiente: crear la app en LinkedIn y poner `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET`. Diseño: `docs/security/federated-auth.md`.
 - **Endurecimiento, rama `feature/security-hardening`.** Límites con 429 en login, recuperación y escrituras (`app/services/rate_limit.py`), tope de tamaño de las peticiones (`app/body_limit.py`), contraseña actual para cambiar las credenciales propias y rotación de `SECRET_KEY` con `SECRET_KEY_PREVIOUS`. Informe: `docs/security/hardening-report.md`.
 - **Servidor MCP, rama `feature/mcp-oauth-tools`.** `mcps/company-tools` (puerto 8010, FastMCP + MCP Auth): tickets e inventario de solo lectura. La API emite los tokens (`app/services/oauth.py`, `uv run setup-mcp`). El agente consulta tickets e inventario solo por ahí: sin el servidor en marcha responde que no puede confirmarlo. Pendiente: probarlo en MCP Playground desde Codespaces.
+- **Memoria del agente, rama `feature/agent-memory`.** Propone, la persona decide y queda registrado (`app/agent/memory.py`, tablas `agent_memory` y `memory_proposal`, página `/memoria`). Una memoria por departamento. Diseño: `docs/agent/memory.md`.
 
 ## En curso / próximos pasos
 

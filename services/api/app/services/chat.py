@@ -182,7 +182,7 @@ def _produce(chat: ChatSession, turn: Turn, question: str) -> None:
 
     try:
         run_agent(
-            question, thread_id=chat.session_id,
+            question, thread_id=chat.session_id, session_id=chat.session_id,
             on_token=on_token, cancelled=lambda: turn.closed,
             # Con los permisos del dueño del chat ahora mismo, no los que tenía al abrirlo
             user=get_user_by_id(chat.user_id),

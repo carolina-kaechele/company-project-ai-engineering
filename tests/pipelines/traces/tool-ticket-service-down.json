@@ -1,16 +1,16 @@
 {
   "case": "tool-ticket-service-down",
   "backend": "offline",
-  "run_id": "7348371636d34909be2d6dfbbf15a4bf",
+  "run_id": "610d88b8df294f4386ac2945fac5fa82",
   "user_id": null,
   "question": "¿En qué estado está el ticket 82?",
-  "started_at": "2026-12-25T23:10:09.247965+00:00",
+  "started_at": "2026-12-25T23:47:35.349103+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 2.2,
+      "duration_ms": 3.1,
       "output": {
         "question": "¿En qué estado está el ticket 82?",
         "injection": null,
@@ -18,14 +18,17 @@
         "pending": [],
         "context": [],
         "answer": "",
-        "outcome": null
+        "outcome": null,
+        "memory_proposal": null,
+        "memories": []
       }
     },
     {
       "order": 2,
       "node": "choose_sources",
-      "duration_ms": 1.1,
+      "duration_ms": 1.2,
       "output": {
+        "memory_proposal": null,
         "pending": [
           "incidents"
         ],
@@ -41,8 +44,16 @@
     },
     {
       "order": 3,
+      "node": "recall_memory",
+      "duration_ms": 1.7,
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "order": 4,
       "node": "query_incidents",
-      "duration_ms": 4.6,
+      "duration_ms": 3.8,
       "output": {
         "pending": [],
         "tool_result": {
@@ -54,9 +65,9 @@
       }
     },
     {
-      "order": 4,
+      "order": 5,
       "node": "tool_fallback",
-      "duration_ms": 2.7,
+      "duration_ms": 3.8,
       "output": {
         "answer": "No he podido confirmar el estado del ticket NXV-000082 ahora mismo.",
         "outcome": "tool_fallback"
@@ -65,5 +76,5 @@
   ],
   "answer": "No he podido confirmar el estado del ticket NXV-000082 ahora mismo.",
   "outcome": "tool_fallback",
-  "finished_at": "2026-12-25T23:10:09.259856+00:00"
+  "finished_at": "2026-12-25T23:47:35.364232+00:00"
 }

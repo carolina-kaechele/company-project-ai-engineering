@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { API_URL, AUTH_STATE, LINKEDIN_PORT, MCP_PORT, WEB_PORT, WEB_URL } from "./e2e/ports.mjs";
+import { API_URL, AUTH_STATE, LINKEDIN_PORT, MCP_PORT, MCP_SECRET, MCP_URL, WEB_PORT, WEB_URL } from "./e2e/ports.mjs";
 
 // Tests e2e del gestor de incidencias y del inventario. Arrancan su propia API (BD temporal con el seed)
 // y su propio build del backoffice en .next/e2e: no usan la BD ni el build de desarrollo.
@@ -36,9 +36,15 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      // Lo arranca start-api.mjs; aquí solo se espera a que responda
-      command: "node -e \"setInterval(() => {}, 1000)\"",
+      // El agente consulta tickets e inventario por el servidor MCP
+      command: "uv run --project ../../mcps/company-tools nexova-mcp",
       url: `http://localhost:${MCP_PORT}/.well-known/oauth-protected-resource/mcp`,
+      env: {
+        NEXOVA_API_URL: API_URL,
+        MCP_RESOURCE: MCP_URL,
+        MCP_CLIENT_SECRET: MCP_SECRET,
+        PORT: String(MCP_PORT),
+      },
       reuseExistingServer: false,
       timeout: 120_000,
     },

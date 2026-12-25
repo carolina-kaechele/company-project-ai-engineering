@@ -1,16 +1,16 @@
 {
   "case": "tool-and-rag",
   "backend": "offline",
-  "run_id": "1d0fdf1173a4428dbd664f1838d148a4",
+  "run_id": "1437d09785e94e59bb26b745ab4c7fc5",
   "user_id": null,
   "question": "¿Cómo va el ticket 82? ¿Y qué garantía de reemplazo tiene un candidato?",
-  "started_at": "2026-12-25T23:10:09.350862+00:00",
+  "started_at": "2026-12-25T23:47:35.461672+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 2.0,
+      "duration_ms": 2.5,
       "output": {
         "question": "¿Cómo va el ticket 82? ¿Y qué garantía de reemplazo tiene un candidato?",
         "injection": null,
@@ -18,14 +18,17 @@
         "pending": [],
         "context": [],
         "answer": "",
-        "outcome": null
+        "outcome": null,
+        "memory_proposal": null,
+        "memories": []
       }
     },
     {
       "order": 2,
       "node": "choose_sources",
-      "duration_ms": 1.3,
+      "duration_ms": 1.6,
       "output": {
+        "memory_proposal": null,
         "pending": [
           "incidents",
           "rag"
@@ -42,8 +45,16 @@
     },
     {
       "order": 3,
+      "node": "recall_memory",
+      "duration_ms": 2.3,
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "order": 4,
       "node": "query_incidents",
-      "duration_ms": 49.3,
+      "duration_ms": 59.2,
       "output": {
         "pending": [
           "rag"
@@ -67,18 +78,18 @@
       }
     },
     {
-      "order": 4,
+      "order": 5,
       "node": "answer_from_tool",
-      "duration_ms": 3.3,
+      "duration_ms": 3.7,
       "output": {
         "answer": "Ticket NXV-000082: resuelto · categoría technical_failure · origen customer · Central — Sede Valencia · creado el 26/01/2024, actualizado el 26/01/2024.",
         "outcome": "answered"
       }
     },
     {
-      "order": 5,
+      "order": 6,
       "node": "retrieve",
-      "duration_ms": 2.8,
+      "duration_ms": 2.7,
       "output": {
         "pending": [],
         "context": [
@@ -107,7 +118,7 @@
       }
     },
     {
-      "order": 6,
+      "order": 7,
       "node": "generate",
       "duration_ms": 1.8,
       "output": {
@@ -118,5 +129,5 @@
   ],
   "answer": "Ticket NXV-000082: resuelto · categoría technical_failure · origen customer · Central — Sede Valencia · creado el 26/01/2024, actualizado el 26/01/2024.\n\nHeadhunting ejecutivo:\n- Tarifa estándar: 22% del salario anual bruto del cargo contratado.\n- Se factura en tres momentos: 30% al iniciar la búsqueda, 30% al presentar la terna final, 40% al momento de la contratación.\n- Garantía de reemplazo gratuito si el candidato deja el cargo antes de 6 meses por causas atribuibles al proceso de selección.\n\n\"22% me parece caro comparado con otras firmas.\"\nRespuesta sugerida: explicar que la tarifa incluye la garantía de reemplazo de 6 meses y el proceso de verificación de referencias, que reduce el riesgo de una mala contratación. No se debe ofrecer un descuento sobre el 22% sin aprobación de Marcos Ibáñez.\n\nFuente: pricing-model / Headhunting ejecutivo; objection-handling / 22% me parece caro comparado con otras firmas.",
   "outcome": "answered",
-  "finished_at": "2026-12-25T23:10:09.413003+00:00"
+  "finished_at": "2026-12-25T23:47:35.537465+00:00"
 }

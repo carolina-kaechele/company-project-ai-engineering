@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { API_PORT, API_URL, LINKEDIN_PORT, MCP_PORT, WEB_URL } from "./ports.mjs";
+import { API_PORT, API_URL, LINKEDIN_PORT, MCP_SECRET, MCP_URL, WEB_URL } from "./ports.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..", "..");
@@ -18,9 +18,6 @@ const dataDir = path.join(tmpdir(), "nexova-backoffice-e2e");
 
 rmSync(dataDir, { recursive: true, force: true });
 mkdirSync(dataDir, { recursive: true });
-
-const MCP_URL = `http://localhost:${MCP_PORT}/mcp`;
-const MCP_SECRET = "e2e-mcp-solo-para-tests";
 
 const env = {
   ...process.env,
@@ -110,27 +107,7 @@ const api = spawn(
   ],
   { cwd: apiDir, env: { ...env, OFFLINE_TOKEN_DELAY: "0.05" }, stdio: "inherit" },
 );
-
-// El agente consulta tickets e inventario por el servidor MCP. Espera él solo a que la API arranque
-const mcp = spawn(
-  "uv",
-  ["run", "--project", path.join(repoRoot, "mcps", "company-tools"), "nexova-mcp"],
-  {
-    env: {
-      ...process.env,
-      NEXOVA_API_URL: API_URL,
-      MCP_RESOURCE: MCP_URL,
-      MCP_CLIENT_SECRET: MCP_SECRET,
-      PORT: String(MCP_PORT),
-    },
-    stdio: "ignore",
-  },
-);
-mcp.on("error", () => console.error("No se ha podido arrancar el servidor MCP."));
 api.on("exit", (code) => process.exit(code ?? 0));
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => {
-    mcp.kill(signal);
-    api.kill(signal);
-  });
+  process.on(signal, () => api.kill(signal));
 }

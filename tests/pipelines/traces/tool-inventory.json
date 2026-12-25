@@ -1,16 +1,16 @@
 {
   "case": "tool-inventory",
   "backend": "offline",
-  "run_id": "08ee64f3b087428f91617cb97f917e3a",
+  "run_id": "c8d2ee67e5404e84be6d07d0a1906089",
   "user_id": null,
   "question": "¿Tenemos stock de portátiles en Miami?",
-  "started_at": "2026-12-25T23:10:09.260675+00:00",
+  "started_at": "2026-12-25T23:47:35.364841+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 3.2,
+      "duration_ms": 2.5,
       "output": {
         "question": "¿Tenemos stock de portátiles en Miami?",
         "injection": null,
@@ -18,14 +18,17 @@
         "pending": [],
         "context": [],
         "answer": "",
-        "outcome": null
+        "outcome": null,
+        "memory_proposal": null,
+        "memories": []
       }
     },
     {
       "order": 2,
       "node": "choose_sources",
-      "duration_ms": 1.1,
+      "duration_ms": 1.8,
       "output": {
+        "memory_proposal": null,
         "pending": [
           "inventory"
         ],
@@ -42,8 +45,16 @@
     },
     {
       "order": 3,
+      "node": "recall_memory",
+      "duration_ms": 1.9,
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "order": 4,
       "node": "query_inventory",
-      "duration_ms": 74.0,
+      "duration_ms": 76.9,
       "output": {
         "pending": [],
         "tool_result": {
@@ -62,9 +73,9 @@
       }
     },
     {
-      "order": 4,
+      "order": 5,
       "node": "answer_from_tool",
-      "duration_ms": 3.1,
+      "duration_ms": 4.6,
       "output": {
         "answer": "Productos encontrados: 1.\n- Portátil 14\" Business (NXV-IT-002, Miami): 8 unidades",
         "outcome": "answered"
@@ -73,5 +84,5 @@
   ],
   "answer": "Productos encontrados: 1.\n- Portátil 14\" Business (NXV-IT-002, Miami): 8 unidades",
   "outcome": "answered",
-  "finished_at": "2026-12-25T23:10:09.343021+00:00"
+  "finished_at": "2026-12-25T23:47:35.453532+00:00"
 }
