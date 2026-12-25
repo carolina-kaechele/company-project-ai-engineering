@@ -1,27 +1,46 @@
 {
   "case": "rag-headhunting-fee",
   "backend": "offline",
-  "run_id": "bee0849af450449997cf36b7727dbcb9",
+  "run_id": "2aac431f6874433c94d31dea8687991d",
   "user_id": null,
   "question": "¿Qué tarifa se cobra por el headhunting ejecutivo?",
-  "started_at": "2026-12-25T21:12:29.737938+00:00",
+  "started_at": "2026-12-25T21:15:46.538424+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 5.5,
+      "duration_ms": 5.9,
       "output": {
         "question": "¿Qué tarifa se cobra por el headhunting ejecutivo?",
+        "pending": [],
         "context": [],
-        "answer": ""
+        "answer": "",
+        "outcome": null
       }
     },
     {
       "order": 2,
-      "node": "retrieve",
-      "duration_ms": 3.4,
+      "node": "choose_sources",
+      "duration_ms": 2.7,
       "output": {
+        "pending": [
+          "rag"
+        ],
+        "decided_by": "rules",
+        "ticket_query": {},
+        "inventory_query": {
+          "product": ""
+        },
+        "rag_query": "¿Qué tarifa se cobra por el headhunting ejecutivo?"
+      }
+    },
+    {
+      "order": 3,
+      "node": "retrieve",
+      "duration_ms": 4.5,
+      "output": {
+        "pending": [],
         "context": [
           {
             "source_document": "pricing-model",
@@ -37,9 +56,9 @@
       }
     },
     {
-      "order": 3,
+      "order": 4,
       "node": "generate",
-      "duration_ms": 1.2,
+      "duration_ms": 1.3,
       "output": {
         "answer": "Headhunting ejecutivo:\n- Tarifa estándar: 22% del salario anual bruto del cargo contratado.\n- Se factura en tres momentos: 30% al iniciar la búsqueda, 30% al presentar la terna final, 40% al momento de la contratación.\n- Garantía de reemplazo gratuito si el candidato deja el cargo antes de 6 meses por causas atribuibles al proceso de selección.\n\n1. Headhunting ejecutivo y de mandos medios: búsqueda y selección de perfiles gerenciales y directivos. Incluye búsqueda directa, evaluación por competencias, y verificación de referencias. Tiempo promedio de entrega: 6 a 8 semanas desde el briefing hasta la terna final.\n\nFuente: pricing-model / Headhunting ejecutivo; service-lines / Headhunting ejecutivo y de mandos medios",
         "outcome": "answered"
@@ -48,5 +67,5 @@
   ],
   "answer": "Headhunting ejecutivo:\n- Tarifa estándar: 22% del salario anual bruto del cargo contratado.\n- Se factura en tres momentos: 30% al iniciar la búsqueda, 30% al presentar la terna final, 40% al momento de la contratación.\n- Garantía de reemplazo gratuito si el candidato deja el cargo antes de 6 meses por causas atribuibles al proceso de selección.\n\n1. Headhunting ejecutivo y de mandos medios: búsqueda y selección de perfiles gerenciales y directivos. Incluye búsqueda directa, evaluación por competencias, y verificación de referencias. Tiempo promedio de entrega: 6 a 8 semanas desde el briefing hasta la terna final.\n\nFuente: pricing-model / Headhunting ejecutivo; service-lines / Headhunting ejecutivo y de mandos medios",
   "outcome": "answered",
-  "finished_at": "2026-12-25T21:12:29.748464+00:00"
+  "finished_at": "2026-12-25T21:15:46.553243+00:00"
 }

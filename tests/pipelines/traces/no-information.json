@@ -1,32 +1,51 @@
 {
   "case": "no-information",
   "backend": "offline",
-  "run_id": "6cccf2991c724475a5b65bd4da67c788",
+  "run_id": "dc1d71be14864b6daaf9e3e4e44a948a",
   "user_id": null,
   "question": "¿Tenéis oficina en Tokio?",
-  "started_at": "2026-12-25T21:12:29.944888+00:00",
+  "started_at": "2026-12-25T21:15:46.562565+00:00",
   "status": "completed",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "duration_ms": 2.6,
+      "duration_ms": 2.1,
       "output": {
         "question": "¿Tenéis oficina en Tokio?",
+        "pending": [],
         "context": [],
-        "answer": ""
+        "answer": "",
+        "outcome": null
       }
     },
     {
       "order": 2,
-      "node": "retrieve",
-      "duration_ms": 3.3,
+      "node": "choose_sources",
+      "duration_ms": 1.1,
       "output": {
-        "context": []
+        "pending": [
+          "rag"
+        ],
+        "decided_by": "rules",
+        "ticket_query": {},
+        "inventory_query": {
+          "product": ""
+        },
+        "rag_query": "¿Tenéis oficina en Tokio?"
       }
     },
     {
       "order": 3,
+      "node": "retrieve",
+      "duration_ms": 2.5,
+      "output": {
+        "pending": [],
+        "context": []
+      }
+    },
+    {
+      "order": 4,
       "node": "no_information",
       "duration_ms": 1.0,
       "output": {
@@ -37,5 +56,5 @@
   ],
   "answer": "No tengo información sobre eso en la base de conocimiento de Nexova. Consúltalo con un account manager senior.",
   "outcome": "no_information",
-  "finished_at": "2026-12-25T21:12:29.951968+00:00"
+  "finished_at": "2026-12-25T21:15:46.569596+00:00"
 }

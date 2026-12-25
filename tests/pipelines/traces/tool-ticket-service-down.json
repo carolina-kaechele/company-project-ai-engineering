@@ -1,0 +1,67 @@
+{
+  "case": "tool-ticket-service-down",
+  "backend": "offline",
+  "run_id": "fc5cdf05bf1a4887aa0b9de7c2d8a6bf",
+  "user_id": null,
+  "question": "¿En qué estado está el ticket 82?",
+  "started_at": "2026-12-25T21:15:46.591358+00:00",
+  "status": "completed",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "duration_ms": 2.5,
+      "output": {
+        "question": "¿En qué estado está el ticket 82?",
+        "pending": [],
+        "context": [],
+        "answer": "",
+        "outcome": null
+      }
+    },
+    {
+      "order": 2,
+      "node": "choose_sources",
+      "duration_ms": 0.6,
+      "output": {
+        "pending": [
+          "incidents"
+        ],
+        "decided_by": "rules",
+        "ticket_query": {
+          "ticket_id": "NXV-000082"
+        },
+        "inventory_query": {
+          "product": ""
+        },
+        "rag_query": "¿En qué estado está el ticket 82?"
+      }
+    },
+    {
+      "order": 3,
+      "node": "query_incidents",
+      "duration_ms": 2.9,
+      "output": {
+        "pending": [],
+        "tool_result": {
+          "tool": "incidents",
+          "status": "error",
+          "total": 0,
+          "tickets": []
+        }
+      }
+    },
+    {
+      "order": 4,
+      "node": "tool_fallback",
+      "duration_ms": 1.5,
+      "output": {
+        "answer": "No he podido confirmar el estado del ticket NXV-000082 ahora mismo.",
+        "outcome": "tool_fallback"
+      }
+    }
+  ],
+  "answer": "No he podido confirmar el estado del ticket NXV-000082 ahora mismo.",
+  "outcome": "tool_fallback",
+  "finished_at": "2026-12-25T21:15:46.599156+00:00"
+}

@@ -1,16 +1,25 @@
 """Estado del grafo: lo mínimo que un nodo necesita para decidir el siguiente paso.
 
 No lleva el historial de la conversación: cada pregunta se responde sola con lo
-recuperado de la base de conocimiento, así que arrastrarlo solo gastaría tokens.
+recuperado o consultado, así que arrastrarlo solo gastaría tokens.
 """
 from typing import Literal, TypedDict
 
-Outcome = Literal["answered", "empty_question", "no_information"]
+Source = Literal["incidents", "inventory", "rag"]
+Outcome = Literal["answered", "empty_question", "no_information", "tool_fallback", "partial"]
 
 
 class AgentState(TypedDict, total=False):
     question: str
+    # Plan de esta pregunta: qué fuentes faltan por consultar, en orden, y con qué argumentos
+    pending: list[Source]
+    decided_by: Literal["model", "rules"]
+    ticket_query: dict
+    inventory_query: dict
+    rag_query: str
+    # Resultado de la última tool; su `status` elige entre responder y el fallback
+    tool_result: dict
     # Payloads que devuelve retrieve() (documento, sección y texto)
     context: list[dict]
     answer: str
-    outcome: Outcome
+    outcome: Outcome | None
