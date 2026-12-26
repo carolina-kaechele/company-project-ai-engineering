@@ -65,6 +65,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "internal_report.updated": "Modificó una nota interna",
   "internal_report.deleted": "Borró una nota interna",
   "rfp_ticket.created": "Registró una RFP",
+  "rfp_ticket.retried": "Volvió a analizar una RFP",
   "memory.approved": "Aprobó que el agente recuerde algo",
   "memory.edited": "Aprobó, con cambios, que el agente recuerde algo",
   "memory.rejected": "Rechazó una propuesta de memoria",

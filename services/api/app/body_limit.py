@@ -9,7 +9,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 MB = 1024 * 1024
 DEFAULT_LIMIT = 1 * MB
 # El CSV de incidencias (50 MB) más lo que añade el formulario
-LIMITS = {"/api/incidents/analyze": 51 * MB}
+LIMITS = {"/api/incidents/analyze": 51 * MB, "/rfp/uploads": 11 * MB}
 
 
 class _TooLarge(Exception):

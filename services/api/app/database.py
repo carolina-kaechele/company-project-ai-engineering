@@ -121,15 +121,21 @@ internal_reports_table = internal_reports_db.table("internal_reports")
 
 def _build_engine(url: str):
     if url.startswith("sqlite"):
-        # Solo tests: SQLite en memoria compartida entre hilos (TestClient usa varios)
+        # Solo tests. En archivo, una conexión por sesión, como en PostgreSQL: los agentes escriben
+        # a la vez. En memoria solo puede haber una conexión, compartida entre hilos
+        in_memory = url in ("sqlite://", "sqlite:///:memory:")
         sqlite_engine = create_engine(
-            url, connect_args={"check_same_thread": False}, poolclass=StaticPool
+            url, connect_args={"check_same_thread": False, "timeout": 30},
+            poolclass=StaticPool if in_memory else NullPool,
         )
 
         # SQLite no aplica las FK si no se le pide; PostgreSQL siempre las aplica
         @event.listens_for(sqlite_engine, "connect")
         def _enable_foreign_keys(dbapi_connection, _record):
             dbapi_connection.execute("PRAGMA foreign_keys=ON")
+            if not in_memory:  # leer mientras otro escribe, y sin esperar al disco
+                dbapi_connection.execute("PRAGMA journal_mode=WAL")
+                dbapi_connection.execute("PRAGMA synchronous=OFF")
 
         return sqlite_engine
     # Supabase da la URI como postgresql://… y SQLAlchemy 2.1 la asocia por defecto a
@@ -154,6 +160,7 @@ def create_db_and_tables() -> None:
     from app.agent import actions, harness  # noqa: F401
     from app import audit_models, chat_models, memory_models, models, rfp_models  # noqa: F401
 
+    rfp_models.upgrade_rfp_tables(engine)
     SQLModel.metadata.create_all(engine)
 
 

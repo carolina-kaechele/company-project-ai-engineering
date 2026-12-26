@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/agent-guardrails`_
+_Última actualización: 2026-12-25 · rama `feature/rfp-intake`_
 
 ## Hecho
 
@@ -107,6 +107,7 @@ _Última actualización: 2026-12-25 · rama `feature/agent-guardrails`_
 - **Servidor MCP, rama `feature/mcp-oauth-tools`.** `mcps/company-tools` (puerto 8010, FastMCP + MCP Auth): tickets e inventario de solo lectura. La API emite los tokens (`app/services/oauth.py`, `uv run setup-mcp`). El agente consulta tickets e inventario solo por ahí: sin el servidor en marcha responde que no puede confirmarlo. Pendiente: probarlo en MCP Playground desde Codespaces.
 - **Memoria del agente, rama `feature/agent-memory`.** Propone, la persona decide y queda registrado (`app/agent/memory.py`, tablas `agent_memory` y `memory_proposal`, página `/memoria`). Una memoria por departamento. Diseño: `docs/agent/memory.md`.
 - **Harness del agente, rama `feature/agent-guardrails`.** System prompt propio de Soporte (`app/agent/prompts.py`) y capas de entrada, documentos y salida (`app/agent/harness.py`). Resumen en `GET /agent/guardrails`. Diseño y pruebas de abuso: `docs/agent/harness.md`.
+- **RFP parte 1, rama `feature/rfp-intake`.** Subir el PDF en `/rfp`, clasificar y repartir por departamento (`data/pipelines/rfp_intake`). `rfp_ticket` pasa a los estados en español del BRIEFING del Hito 9; `upgrade_rfp_tables()` actualiza las tablas que ya existan.
 
 ## En curso / próximos pasos
 

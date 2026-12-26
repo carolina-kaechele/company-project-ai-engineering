@@ -126,5 +126,6 @@ def test_listado_y_validacion(client, auth_headers):
     create(client, auth_headers, client_name="Dos", client_hq="Spain", services_requested=["seleccion", "capacitacion"])
     names = [t["client_name"] for t in client.get("/rfp/tickets", headers=auth_headers).json()]
     assert names == ["Dos", "Uno"]
+    assert [t["status"] for t in client.get("/rfp/tickets", headers=auth_headers).json()] == ["analizando"] * 2
     for bad in ({"client_hq": "Tokio"}, {"services_requested": []}, {"status": "done"}):
         assert client.post("/rfp/tickets", json={**NUBESOFT, **bad}, headers=auth_headers).status_code == 422
