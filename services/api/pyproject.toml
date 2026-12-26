@@ -29,6 +29,7 @@ dependencies = [
     "mcp<2",
     "langchain-mcp-adapters>=0.3.1",
     "markitdown[pdf]>=0.1.10",
+    "fpdf2>=2.9.0",
 ]
 
 [project.scripts]
@@ -38,11 +39,12 @@ seed-inventory = "app.seed_inventory:main"
 seed-access = "app.seed_access:main"
 seed-audit = "app.seed_audit:main"
 seed-candidates = "app.seed_candidates:main"
+seed-contracts = "app.seed_contracts:main"
 seed-onboarding = "app.seed_onboarding:main"
 setup-mcp = "app.setup_mcp:main"
 
 [tool.setuptools]
-packages = ["app", "app.agent", "app.onboarding", "app.routers", "app.services"]
+packages = ["app", "app.agent", "app.contracts", "app.onboarding", "app.routers", "app.services"]
 
 [tool.uv.sources]
 incidents-core = { path = "../../packages/shared/incidents_core", editable = true }

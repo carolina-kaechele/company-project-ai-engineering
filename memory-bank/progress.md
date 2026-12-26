@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/onboarding-orchestrator`_
+_Última actualización: 2026-12-25 · rama `feature/supplier-contracts`_
 
 ## Hecho
 
@@ -111,6 +111,7 @@ _Última actualización: 2026-12-25 · rama `feature/onboarding-orchestrator`_
 - **RFP parte 2, rama `feature/rfp-response-generation`.** Un borrador por departamento con tres evaluadores y hasta 3 intentos (`drafting.py`, `evaluators.py`). Las reglas del BRIEFING §5 son código.
 - **RFP, parte 3 (aprobación y cierre):** `data/pipelines/rfp_intake/{approval,conflicts}.py`. Un hilo de LangGraph por departamento, con checkpoints en SQLite, pausado con `interrupt` hasta que firma su supervisor en `/aprobaciones`. Conflictos del BRIEFING §7 con reglas fijas. Documento final cuando firman todos. Falta probarlo con el modelo real.
 - **Agente de incorporaciones:** `services/api/app/onboarding/` y `docs/onboarding/` (material y preguntas). Ocho etapas, un hilo por persona, plazos revisados cada 10 minutos por la propia API. `/mi-incorporacion` y `/incorporaciones`. Semilla: `uv run seed-onboarding`. El material es un borrador: lo tiene que validar Patricia. Falta probar las dudas con el modelo real.
+- **Precios y contratos de proveedores:** `services/api/app/contracts/`, un supervisor y dos especialistas. `/contratos`. Datos: `uv run seed-contracts`. Lo que se revisa solo está en `app/monitor.py`. No se envía nada a proveedores. Falta probar la lectura de contratos con el modelo real.
 
 ## En curso / próximos pasos
 

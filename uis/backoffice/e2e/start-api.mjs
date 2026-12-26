@@ -68,6 +68,11 @@ const admin = spawnSync(
       "create_user(UserCreate(email='e2e-formacion@example.com', password='Password123'), role=Role.SUPERVISOR, department=Department.CORPORATE_TRAINING)",
       "from app.database import create_db_and_tables; create_db_and_tables()",
       "from app.seed_onboarding import run; run('Password123')",
+      // Sin ser admin: 09-permisos comprueba qué pasa al quitar al último
+      "create_user(UserCreate(email='laura.mendoza@nexova.example', password='Password123'), role=Role.SUPERVISOR, department=Department.TALENT_SELECTION)",
+      `import sys; sys.path.insert(0, ${JSON.stringify(repoRoot)})`,
+      "from pathlib import Path; from app import seed_contracts; from data.eval.offline_backend import offline",
+      `m = offline(); m.__enter__(); seed_contracts.run(Path(${JSON.stringify(path.join(dataDir, "contracts"))})); m.__exit__(None, None, None)`,
       `import sys; sys.path.insert(0, ${JSON.stringify(path.join(repoRoot, "scripts"))})`,
       `import local_mcp; local_mcp.register_server(${JSON.stringify(MCP_SECRET)})`,
       "create_user(UserCreate(email='e2e@example.com', password='Password123'), role=Role.ADMIN, department=Department.TECHNOLOGY)",

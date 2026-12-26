@@ -5,7 +5,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
-from threading import Event, Lock, Thread
+from threading import Lock
 
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
@@ -49,7 +49,6 @@ logger = logging.getLogger(__name__)
 HR = department_id(Department.HUMAN_RESOURCES)
 AGENT = audit.Actor.process("agente-incorporaciones", "onboarding")
 REMIND_BEFORE = timedelta(hours=24)
-_SWEEP_SECONDS = 600
 
 
 class AccessDenied(Exception):
@@ -271,24 +270,6 @@ def resume_pending() -> None:
         ).all()
     for onboarding_id in waiting:
         _jobs.submit(work, onboarding_id)
-
-
-def start_monitor() -> Event:
-    """Al arrancar la API y cada diez minutos: lo que quedó a medias y los plazos."""
-    stop = Event()
-
-    def loop() -> None:
-        while True:
-            try:
-                resume_pending()
-                check_deadlines()
-            except Exception:
-                logger.exception("No se han podido revisar las incorporaciones")
-            if stop.wait(_SWEEP_SECONDS):
-                return
-
-    Thread(target=loop, name="onboarding-monitor", daemon=True).start()
-    return stop
 
 
 # --- Lo que hacen las personas ---------------------------------------------------------------------
