@@ -2,23 +2,15 @@ import path from "node:path";
 
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { signIn } from "./helpers";
+
 const PDFS = path.resolve(__dirname, "..", "..", "..", "tests", "fixtures", "rfp");
 const shot = (page: Page, name: string) =>
   process.env.SCREENSHOTS
     ? page.screenshot({ path: `${process.env.SCREENSHOTS}/${name}.png`, fullPage: true })
     : undefined;
 
-// Cada responsable en su propia sesión
-async function as(browser: Browser, email: string, goTo = "/aprobaciones"): Promise<Page> {
-  const page = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Contraseña").fill("Password123");
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL("/");
-  await page.goto(goTo);
-  return page;
-}
+const as = (browser: Browser, email: string) => signIn(browser, email, "/aprobaciones");
 
 async function upload(page: Page, number: number) {
   await page.goto("/rfp");

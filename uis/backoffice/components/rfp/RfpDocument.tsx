@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { List, Notice, button, card } from "@/components/rfp/ui";
+import { List, Notice, button, card } from "@/components/ui";
 import { errorMessage } from "@/lib/account";
 import { getRfpDocument, type RfpFinalDocument } from "@/lib/rfp";
 

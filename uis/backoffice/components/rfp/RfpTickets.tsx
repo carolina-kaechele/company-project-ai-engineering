@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { useRfpPolling } from "@/components/rfp/useRfpPolling";
+import { usePolling } from "@/components/usePolling";
 import { errorMessage } from "@/lib/account";
 import {
   DEPARTMENT_LABELS,
@@ -57,7 +57,7 @@ export function RfpTickets() {
       ),
     [load],
   );
-  useRfpPolling(tickets.some((ticket) => ticket.running), load);
+  usePolling(tickets.some((ticket) => ticket.running), load);
 
   const { text, dot } = CONNECTION[connection];
   return (

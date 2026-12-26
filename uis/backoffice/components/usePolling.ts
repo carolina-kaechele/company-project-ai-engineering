@@ -3,7 +3,7 @@ import { useEffect } from "react";
 const EVERY_MS = 2_000;
 
 // Repite `load` mientras `running`. Espera a que acabe una petición antes de lanzar la siguiente
-export function useRfpPolling(running: boolean, load: () => Promise<unknown>) {
+export function usePolling(running: boolean, load: () => Promise<unknown>) {
   useEffect(() => {
     if (!running) return;
     let timer: ReturnType<typeof setTimeout>;

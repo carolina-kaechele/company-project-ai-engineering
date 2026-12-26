@@ -39,7 +39,17 @@ export function Sidebar() {
                 Análisis de incidencias (CSV)
               </NavLink>
             </li>
-            <Can department="human_resources">
+            <li>
+              <NavLink href="/mi-incorporacion">Mi incorporación</NavLink>
+            </li>
+            <Can department="human_resources" fallback={<Can capability="update">
+              <li>
+                <NavLink href="/incorporaciones">Incorporaciones</NavLink>
+              </li>
+            </Can>}>
+              <li>
+                <NavLink href="/incorporaciones">Incorporaciones</NavLink>
+              </li>
               <li>
                 <NavLink href="/proveedores">Directorio de proveedores</NavLink>
               </li>

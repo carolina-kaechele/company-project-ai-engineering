@@ -61,6 +61,18 @@ def _reset_html(reset_url: str, minutes: int) -> str:
 """
 
 
+def send_notice(to: str, subject: str, text: str) -> None:
+    """Un aviso corto de la aplicación. `text` no puede llevar datos sensibles."""
+    if not settings.RESEND_API_KEY:
+        logger.info("RESEND_API_KEY no está configurada: el aviso solo se ve en la aplicación")
+        return
+    resend.api_key = settings.RESEND_API_KEY
+    resend.Emails.send({
+        "from": settings.EMAIL_FROM, "to": [to], "subject": f"{subject} · Nexova",
+        "text": f"{text}\n\nMás información en {settings.FRONTEND_URL}\n\nNexova Solutions\n",
+    })
+
+
 def send_password_reset_email(to: str, reset_url: str) -> None:
     """Envía el enlace de recuperación. Sin RESEND_API_KEY solo deja un aviso en los logs."""
     if not settings.RESEND_API_KEY:

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-import { Fact, List, Notice, button, card, field } from "@/components/rfp/ui";
-import { useRfpPolling } from "@/components/rfp/useRfpPolling";
+import { Fact, List, Notice, button, card, field } from "@/components/ui";
+import { usePolling } from "@/components/usePolling";
 import { errorMessage } from "@/lib/account";
 import {
   DEPARTMENT_LABELS,
@@ -35,7 +35,7 @@ export function RfpReviews() {
   useEffect(() => {
     void load();
   }, [load]);
-  useRfpPolling(reviews?.some((r) => r.section.approval_status === "deciding") ?? false, load);
+  usePolling(reviews?.some((r) => r.section.approval_status === "deciding") ?? false, load);
 
   return (
     <div className="space-y-6">

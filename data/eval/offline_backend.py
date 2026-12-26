@@ -24,7 +24,7 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from data.eval import offline_rfp
+from data.eval import offline_onboarding, offline_rfp
 from data.pipelines import rag
 from data.process.rag import build_chunks
 
@@ -80,6 +80,8 @@ def _memory(system: str, message: str) -> str | None:
 
 def _generate(messages: list[dict]) -> str:
     """Los dos primeros bloques del CONTEXTO que ha armado build_prompt(), sin añadir nada."""
+    if (reply := offline_onboarding.respond(messages[0]["content"], messages[1]["content"])) is not None:
+        return reply
     if (rfp := offline_rfp.respond(messages[0]["content"], messages[1]["content"])) is not None:
         return rfp
     if (structured := _memory(messages[0]["content"], messages[-1]["content"])) is not None:

@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { Page, Route } from "@playwright/test";
+import type { Browser, Page, Route } from "@playwright/test";
 
 import { API_URL, WEB_URL } from "./ports.mjs";
 
@@ -63,3 +63,15 @@ export function fulfillJson(route: Route, status: number, body: unknown) {
 
 export const delay = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Otra persona, en su propia sesión. */
+export async function signIn(browser: Browser, email: string, goTo: string): Promise<Page> {
+  const page = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Contraseña").fill("Password123");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.waitForURL("/");
+  await page.goto(goTo);
+  return page;
+}
