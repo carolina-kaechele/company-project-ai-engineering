@@ -4,9 +4,9 @@ El modelo se sustituye: por respuestas fijas en los tests de cada agente y por d
 en los del grafo."""
 import json
 import threading
-from pathlib import Path
 
 import pytest
+from rfp_helpers import PDFS, MemoryStore
 
 from data.eval.offline_backend import offline
 from data.pipelines import rag
@@ -14,34 +14,6 @@ from data.pipelines.rfp_intake import document, intake
 from data.pipelines.rfp_intake.llm import AgentError
 from data.pipelines.rfp_intake.runtime import Runtime
 from data.pipelines.rfp_intake.schemas import DepartmentId, Handoff, Metadata, Status, Subtask
-
-PDFS = Path(__file__).resolve().parents[1] / "fixtures" / "rfp"
-
-
-class MemoryStore:
-    def __init__(self):
-        self.status = Status.ANALIZANDO
-        self.reason = self.handoff = self.metadata = self.document = None
-        self.sections, self.runs = [], []
-
-    def set_status(self, _ticket, status, reason=None):
-        self.status, self.reason = status, reason
-
-    def save_document(self, _ticket, readability, suspicious):
-        self.document = (readability, suspicious)
-
-    def save_metadata(self, _ticket, metadata):
-        self.metadata = metadata
-
-    def save_section(self, _ticket, section):
-        self.sections.append(section)
-
-    def save_handoff(self, _ticket, handoff):
-        self.handoff = handoff
-
-    def log_node(self, _ticket, run):
-        self.runs.append(run)
-
 
 @pytest.fixture
 def store():

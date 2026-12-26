@@ -4,7 +4,9 @@ La API no tiene lógica de agentes: guarda el PDF, lanza el grafo en segundo pla
 """
 import logging
 import os
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
@@ -29,10 +31,21 @@ from app.rfp_models import (
 )
 from app.services.pubsub import pubsub
 from data.pipelines.rfp_intake.document import DocumentError
+from data.pipelines.rfp_intake.drafting import get_drafting_graph
 from data.pipelines.rfp_intake.intake import get_intake_graph
 from data.pipelines.rfp_intake.llm import AgentError
 from data.pipelines.rfp_intake.runtime import Runtime
-from data.pipelines.rfp_intake.schemas import DEPARTMENTS, Handoff, Metadata, Section, Status
+from data.pipelines.rfp_intake.schemas import (
+    DEPARTMENTS,
+    DepartmentId,
+    Draft,
+    EvaluationResult,
+    Handoff,
+    Metadata,
+    Section,
+    SectionStatus,
+    Status,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -131,21 +144,28 @@ def upload(content: bytes, file_name: str) -> TicketSummary:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
         session.commit()
-        created = _summary(ticket, rfp)
+        created = _summary(session, ticket, rfp)
     _jobs.submit(run_intake, created.ticket_id)
     return created
 
 
+# En estos estados hay agentes trabajando
+_ANALYZING = {Status.ANALIZANDO}
+_WRITING = {Status.ANALISIS_COMPLETO, Status.GENERANDO_BORRADOR, Status.EN_EVALUACION}
+_FINISHED = {SectionStatus.PASSED, SectionStatus.NEEDS_HUMAN_REVIEW}
+
+
 def retry(ticket_id: str) -> bool:
-    """Vuelve a analizar un ticket que falló. False si no está en ese caso."""
+    """Sigue desde donde falló: el análisis o la redacción. False si no está en ese caso."""
     with Session(database.engine) as session:
         ticket = session.get(RfpTicket, _number(ticket_id) or 0)
-        if ticket is None or not ticket.failed or ticket.status != Status.ANALIZANDO or not ticket.raw_pdf_path:
+        if ticket is None or not ticket.failed or not ticket.raw_pdf_path:
             return False
+        status = Status(ticket.status)
         ticket.failed, ticket.status_reason = False, None
         session.add(ticket)
         session.commit()
-    _jobs.submit(run_intake, ticket_id)
+    _jobs.submit(run_intake if status in _ANALYZING else run_drafting, ticket_id)
     return True
 
 
@@ -153,12 +173,19 @@ def fail_interrupted() -> None:
     """Al arrancar: lo que se quedó a medias al parar la API se marca para poder reintentarlo."""
     with Session(database.engine) as session:
         for ticket in session.exec(select(RfpTicket).where(
-            RfpTicket.status == Status.ANALIZANDO.value, col(RfpTicket.raw_pdf_path).is_not(None),
-            col(RfpTicket.failed).is_(False),
+            col(RfpTicket.status).in_([s.value for s in _ANALYZING | _WRITING]),
+            col(RfpTicket.raw_pdf_path).is_not(None), col(RfpTicket.failed).is_(False),
         )).all():
-            ticket.failed, ticket.status_reason = True, "El análisis se interrumpió"
-            session.add(ticket)
+            if ticket.status in _ANALYZING or _unfinished(session, ticket.id):
+                ticket.failed, ticket.status_reason = True, "El trabajo se interrumpió"
+                session.add(ticket)
         session.commit()
+
+
+def _unfinished(session: Session, number: int) -> list[DepartmentId]:
+    """Departamentos que aún no tienen una sección terminada."""
+    rows = session.exec(select(DepartmentSection).where(DepartmentSection.ticket_id == number)).all()
+    return [DepartmentId(row.department_id) for row in rows if row.section_status not in _FINISHED]
 
 
 # --- Lo que el flujo pide a la BD (runtime.Store) --------------------------------------------------
@@ -178,6 +205,10 @@ class SqlStore:
 
     def set_status(self, ticket_id: str, status: Status, reason: str | None = None) -> None:
         def change(_session, ticket: RfpTicket, _rfp) -> None:
+            # Los departamentos van a la vez: si uno ya se está evaluando, otro que empieza no
+            # devuelve el ticket a "generando_borrador"
+            if status is Status.GENERANDO_BORRADOR and ticket.status == Status.EN_EVALUACION:
+                return
             ticket.status, ticket.status_reason, ticket.failed = status.value, reason, False
 
         self._update(ticket_id, change)
@@ -221,6 +252,27 @@ class SqlStore:
 
         self._update(ticket_id, change)
 
+    def save_draft(
+        self, ticket_id: str, department_id: DepartmentId, status: SectionStatus, iteration: int,
+        draft: Draft, evaluation: EvaluationResult | None,
+    ) -> None:
+        with Session(database.engine) as session:
+            row = session.exec(select(DepartmentSection).where(
+                DepartmentSection.ticket_id == _number(ticket_id), DepartmentSection.department_id == department_id.value
+            )).one()
+            row.section_status, row.iterations = status.value, iteration
+            row.draft_content = draft.model_dump(mode="json")
+            row.evaluation_results = evaluation.dump() if evaluation else None
+            session.add(row)
+            session.commit()
+
+    def other_clients(self, ticket_id: str) -> list[str]:
+        """Clientes de otras RFP: ninguno puede aparecer en esta propuesta."""
+        with Session(database.engine) as session:
+            own = session.get_one(Rfp, session.get_one(RfpTicket, _number(ticket_id)).rfp_id).client_name
+            names = session.exec(select(Rfp.client_name).where(col(Rfp.client_name).is_not(None)).distinct()).all()
+        return [name for name in names if name != own]
+
     def log_node(self, ticket_id: str, run: dict[str, Any]) -> None:
         with Session(database.engine) as session:
             session.add(RfpNodeRun(ticket_id=_number(ticket_id), **run))
@@ -241,22 +293,55 @@ def _mark_failed(ticket_id: str, reason: str) -> None:
             session.commit()
 
 
-def run_intake(ticket_id: str) -> None:
-    """Parte 1 completa. Un fallo no cambia el estado ni pierde el ticket: queda para reintentar."""
+@contextmanager
+def _guarded(ticket_id: str) -> Iterator[None]:
+    """Un fallo no cambia el estado ni pierde el ticket: queda marcado para reintentar."""
     try:
-        with Session(database.engine) as session:
-            path = RAW_DIR / session.get_one(RfpTicket, _number(ticket_id)).raw_pdf_path
-        get_intake_graph().invoke(
-            {"ticket_id": ticket_id, "pdf": path.read_bytes()}, {"configurable": {"runtime": _runtime()}}
-        )
+        yield
     except DocumentError as error:
         _mark_failed(ticket_id, str(error))
     except AgentError as error:
         logger.warning("RFP %s: %s", ticket_id, error)
         _mark_failed(ticket_id, "El modelo no ha respondido bien. Vuelve a intentarlo.")
     except Exception:
-        logger.exception("RFP %s: fallo del análisis", ticket_id)
-        _mark_failed(ticket_id, "Ha fallado el análisis. Vuelve a intentarlo.")
+        logger.exception("RFP %s: fallo del flujo", ticket_id)
+        _mark_failed(ticket_id, "Ha fallado el proceso. Vuelve a intentarlo.")
+
+
+def _config() -> dict:
+    return {"configurable": {"runtime": _runtime()}}
+
+
+def run_intake(ticket_id: str) -> None:
+    """Parte 1. Si es una RFP, deja el handoff y arranca la Parte 2."""
+    with _guarded(ticket_id):
+        with Session(database.engine) as session:
+            path = RAW_DIR / session.get_one(RfpTicket, _number(ticket_id)).raw_pdf_path
+        result = get_intake_graph().invoke({"ticket_id": ticket_id, "pdf": path.read_bytes()}, _config())
+        if result.get("handoff"):
+            start_drafting(ticket_id)
+
+
+def start_drafting(ticket_id: str) -> None:
+    _jobs.submit(run_drafting, ticket_id)
+
+
+def run_drafting(ticket_id: str) -> None:
+    """Parte 2, desde el handoff guardado: no se vuelve a leer el PDF. En un reintento, solo los
+    departamentos que faltan."""
+    with _guarded(ticket_id):
+        with Session(database.engine) as session:
+            ticket = session.get_one(RfpTicket, _number(ticket_id))
+            handoff, missing = Handoff.model_validate(ticket.handoff), _unfinished(session, ticket.id)
+        if missing:
+            get_drafting_graph().invoke({"ticket_id": ticket_id, "handoff": handoff, "only": missing}, _config())
+        with Session(database.engine) as session:
+            stuck = session.exec(select(DepartmentSection).where(
+                DepartmentSection.ticket_id == _number(ticket_id),
+                DepartmentSection.section_status == SectionStatus.NEEDS_HUMAN_REVIEW.value,
+            )).first()
+        if stuck is not None:
+            SqlStore().set_status(ticket_id, Status.NEEDS_HUMAN_REVIEW)
 
 
 # --- Consulta ------------------------------------------------------------------------------------------
@@ -266,10 +351,16 @@ def _utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)  # SQLite no guarda la zona
 
 
-def _summary(ticket: RfpTicket, rfp: Rfp) -> TicketSummary:
+def _is_running(session: Session, ticket: RfpTicket) -> bool:
+    if ticket.failed or ticket.raw_pdf_path is None:
+        return False
+    return ticket.status in _ANALYZING or (ticket.status in _WRITING and bool(_unfinished(session, ticket.id)))
+
+
+def _summary(session: Session, ticket: RfpTicket, rfp: Rfp) -> TicketSummary:
     return TicketSummary(
         ticket_id=ticket.ticket_id, status=ticket.status, status_reason=ticket.status_reason,
-        failed=ticket.failed, file_name=ticket.file_name, client_name=rfp.client_name,
+        failed=ticket.failed, running=_is_running(session, ticket), file_name=ticket.file_name, client_name=rfp.client_name,
         client_hq=rfp.client_hq, services_requested=rfp.services_requested,
         created_at=_utc(ticket.created_at), updated_at=_utc(ticket.updated_at),
     )
@@ -277,7 +368,7 @@ def _summary(ticket: RfpTicket, rfp: Rfp) -> TicketSummary:
 
 def list_tickets(session: Session, limit: int = 20) -> list[TicketSummary]:
     query = select(RfpTicket, Rfp).join(Rfp).order_by(col(RfpTicket.id).desc()).limit(limit)
-    return [_summary(ticket, rfp) for ticket, rfp in session.exec(query)]
+    return [_summary(session, ticket, rfp) for ticket, rfp in session.exec(query).all()]
 
 
 def read_ticket(session: Session, ticket_id: str) -> TicketDetail | None:
@@ -289,7 +380,7 @@ def read_ticket(session: Session, ticket_id: str) -> TicketDetail | None:
     rows = session.exec(select(DepartmentSection).where(DepartmentSection.ticket_id == ticket.id)).all()
     handoff = ticket.handoff or {}
     return TicketDetail(
-        **_summary(ticket, rfp).model_dump(),
+        **_summary(session, ticket, rfp).model_dump(),
         scope=rfp.scope, deadline=rfp.deadline, budget_range=rfp.budget_range,
         readability=rfp.readability, suspicious=rfp.suspicious,
         summary=handoff.get("summary"), open_questions=handoff.get("open_questions", []),

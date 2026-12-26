@@ -17,8 +17,6 @@ Object.assign(globalThis, {
   },
 });
 
-import type { RfpTicket } from "@/lib/rfp";
-
 const ticket = (n: number) => ({ ticket_id: `tkt_000${n}`, client_name: `Cliente ${n}`, status: "analyzing" });
 const frame = (n: number) =>
   `id: ${n}\nevent: rfp_ticket_created\ndata: ${JSON.stringify(ticket(n))}\n\n`;
@@ -126,11 +124,14 @@ test("un evento partido en varios trozos se entrega entero", async () => {
   expect(messages).toEqual([{ id: "1", event: "rfp_ticket_created", data: JSON.stringify(ticket(1)) }]);
 });
 
-test("solo se vuelve a preguntar por los tickets con agentes trabajando", () => {
-  const base = { status: "analizando", failed: false, file_name: "a.pdf" } as RfpTicket;
-  expect(rfp.isRunning(base)).toBe(true);
-  expect(rfp.isRunning({ ...base, failed: true })).toBe(false);
-  expect(rfp.isRunning({ ...base, file_name: null })).toBe(false); // registrado a mano, sin PDF
-  expect(rfp.isRunning({ ...base, status: "analisis_completo" })).toBe(false);
-  expect(rfp.statusText({ ...base, failed: true })).toBe("Análisis fallido");
+test("lo que hay que corregir a mano sale de los tres evaluadores", () => {
+  const passed = { pass: true, score: 70, missing_aspects: [], rule_ids: [], violations: [] };
+  expect(rfp.problems({ readability: passed, relevance: passed, compliance: passed })).toEqual([]);
+  expect(
+    rfp.problems({
+      readability: { pass: false, score: 20 },
+      relevance: { pass: false, missing_aspects: ["Turnos"] },
+      compliance: { pass: false, rule_ids: ["a"], violations: [{ rule_id: "a", message: "Falta el SLA" }] },
+    }),
+  ).toEqual(["Falta el SLA", "Falta tratar: Turnos", "Cuesta leerlo: frases largas o palabras difíciles"]);
 });

@@ -71,6 +71,47 @@ def _work(department: str, text: str) -> dict:
     }
 
 
+_DRAFTS = {
+    "seleccion": (
+        "Nexova se encarga de la búsqueda de principio a fin. Definimos el perfil con usted, buscamos candidatos "
+        "y le presentamos una terna. Una persona de nuestro equipo le acompaña en cada entrevista.\n\n{aspects}\n\n"
+        "Los puestos se cubren en 30 días hábiles desde la firma. La tarifa es el 22% del salario anual bruto. "
+        "Todo el trabajo tiene la garantía de satisfacción de Nexova a 90 días.",
+        {"time_to_close_business_days": 30},
+    ),
+    "capacitacion": (
+        "Diseñamos el programa a la medida de su equipo. Cada módulo une teoría breve y casos de su día a día. "
+        "Al final de cada etapa medimos lo aprendido.\n\n{aspects}\n\n"
+        "El programa empieza cuando los nuevos puestos están cubiertos. "
+        "Todo el trabajo tiene la garantía de satisfacción de Nexova a 90 días.",
+        {"training_start_business_day": 40},
+    ),
+    "soporte": (
+        "Ponemos en marcha un equipo propio para su marca. Nosotros contratamos, formamos y dirigimos a los "
+        "agentes. Usted recibe un informe cada mes.\n\n{aspects}\n\n{sla}"
+        "Todo el trabajo tiene la garantía de satisfacción de Nexova a 90 días.",
+        {"agents": 12},
+    ),
+}
+
+
+def _draft(department: str, text: str) -> dict:
+    """El de soporte olvida el SLA la primera vez, para que se vea el ciclo de corrección."""
+    content, commitments = _DRAFTS[department]
+    corrected = "SLA de respuesta de 24 horas" in text.split("CORRIGE ESTO:")[-1] if "CORRIGE ESTO:" in text else False
+    known = text.split("PENDIENTE DE PREGUNTAR:")[0]
+    aspects = "\n".join(f"- {a.strip()}" for a in re.findall(r"^- [^:\n]+: (.+?) \(«", known, re.M) if len(a.split()) < 30)
+    hq = re.search(r'"client_hq":"(\w+)"', text)
+    draft = {
+        "content": content.format(aspects=aspects, sla="Respondemos con un SLA de respuesta de 24 horas. " if corrected else ""),
+        "currency": {"Spain": "EUR", "Miami": "USD"}.get(hq[1]) if hq else None,
+        "to_confirm": ["Precio en la moneda del cliente"], **commitments,
+    }
+    if corrected:
+        draft["response_sla_hours"] = 24
+    return draft
+
+
 def respond(system: str, user: str) -> str | None:
     """La respuesta en JSON, o None si no es un agente de este flujo."""
     match = re.match(r"AGENTE: (.+)", system)
@@ -85,5 +126,9 @@ def respond(system: str, user: str) -> str | None:
         return json.dumps(_orchestrate(text))
     if role.startswith("analista de "):
         return json.dumps(_work(role.removeprefix("analista de "), text))
+    if role.startswith("redactor de "):
+        return json.dumps(_draft(role.removeprefix("redactor de "), text))
+    if role == "evaluador de pertinencia":
+        return json.dumps({"missing": []})
     # El sintetizador falla a propósito: así se ve el resumen de plantilla
     raise ConnectionError(f"sin red: {role}")

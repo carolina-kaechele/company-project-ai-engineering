@@ -9,7 +9,6 @@ import {
   DEPARTMENT_LABELS,
   HQ_LABELS,
   clientText,
-  isRunning,
   listRfpTickets,
   statusText,
   subscribeToRfpTickets,
@@ -58,7 +57,7 @@ export function RfpTickets() {
       ),
     [load],
   );
-  useRfpPolling(tickets.some(isRunning), load);
+  useRfpPolling(tickets.some((ticket) => ticket.running), load);
 
   const { text, dot } = CONNECTION[connection];
   return (
