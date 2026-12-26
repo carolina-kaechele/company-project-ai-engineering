@@ -49,6 +49,7 @@ uv run pytest            # o: .venv/Scripts/python -m pytest
 | GET    | `/rfp-approvals`                | Secciones por aprobar de tu departamento (supervisor). `POST /{id}/{departamento}` decide |
 | GET    | `/onboarding`                   | Incorporaciones que te tocan. `/onboarding/me`, la tuya. Ver `docs/agent/onboarding.md` |
 | GET    | `/supplier-contracts`           | Precios, contratos y alertas. `POST /supplier-contracts/questions` pregunta al supervisor. Ver `docs/agent/supplier-contracts.md` |
+| GET    | `/financial-close`              | Cierres mensuales. `POST /financial-close/{id}/review` lo aprueba o lo rechaza. Ver `docs/agent/financial-close.md` |
 | POST   | `/oauth/token`                  | Tokens del servidor MCP. Ver `mcps/company-tools/README.md` |
 | *      | `/candidates/...`               | Portal de candidatos y LinkedIn. Ver `docs/security/federated-auth.md` |
 | GET    | `/audit`, `/audit/verify`       | Registro de auditoría. Ver `docs/security/audit-log.md` |

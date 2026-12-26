@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.auditing import Auditor, get_auditor
+from app.closing import service as closing
 from app.auth_models import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
@@ -56,6 +57,7 @@ def read_me(access: Access = Depends(get_access)):
         role_id=access.role["id"] or "",
         department=access.department,
         capabilities=access.capabilities,
+        reads_close=closing.is_reviewer(access.user["email"]) or closing.is_recipient(access.user["email"]),
         profile=Profile(**profile) if profile else None,
     )
 

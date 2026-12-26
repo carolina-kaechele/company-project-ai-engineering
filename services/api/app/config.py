@@ -42,6 +42,14 @@ class Settings(BaseSettings):
     OPERATIONS_APPROVER_EMAIL: str = "javier.almeida@nexova.example"
     CEO_EMAIL: str = "laura.mendoza@nexova.example"
 
+    # Cierre mensual (BRIEFING de financial-close): quién lo revisa y a quién se manda después
+    CLOSE_REVIEWER_EMAIL: str = "tom.reeves@nexova.example"
+    CLOSE_RECIPIENTS: list[str] = [
+        "laura.mendoza@nexova.example", "javier.almeida@nexova.example", "marcos.ibanez@nexova.example",
+        "elena.vargas@nexova.example", "roberto.diaz@nexova.example", "patricia.solis@nexova.example",
+        "carmen.ruiz@nexova.example", "sergio.molina@nexova.example",
+    ]
+
     # Candidatos: entrar con LinkedIn. Sin estas dos claves el botón responde "no disponible"
     LINKEDIN_CLIENT_ID: str | None = None
     LINKEDIN_CLIENT_SECRET: str | None = None

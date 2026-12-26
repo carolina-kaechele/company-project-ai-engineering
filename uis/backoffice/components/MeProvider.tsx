@@ -68,6 +68,11 @@ export function Can({
   return allowed ? children : fallback;
 }
 
+// El cierre mensual es de personas concretas, no de un rol
+export function CanReadClose({ children }: { children: ReactNode }) {
+  return useMe().reads_close ? children : null;
+}
+
 export function NoAccess() {
   return (
     <p role="alert" className="rounded-lg border border-slate-200 bg-white p-5 text-slate-700">

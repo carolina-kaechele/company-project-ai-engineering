@@ -92,6 +92,8 @@ class MeOut(BaseModel):
     department: DepartmentOut | None
     # Para que el frontend sepa qué mostrar. Quien decide es siempre la API
     capabilities: list[str]
+    # Revisa o recibe el cierre mensual: va por persona, no por rol
+    reads_close: bool
     profile: Profile | None
 
 
