@@ -52,6 +52,8 @@ class SectionState(TypedDict, total=False):
     section: Section
     # Lo que dicen los documentos de Nexova sobre este servicio
     knowledge: str
+    # Parte 3: lo que pide cambiar una persona o el árbitro. Vale en todos los intentos
+    instructions: str
     draft: Draft
     iteration: int
     # Cada evaluador escribe en su clave: corren a la vez y no se pisan
@@ -94,7 +96,8 @@ _TASKS = {
     ),
     DepartmentId.CAPACITACION: (
         "Explica el programa, los participantes, la duración, la modalidad y el precio. Si el programa es "
-        "para las personas que se van a contratar, no puede empezar antes de que se incorporen.",
+        "para las personas que se van a contratar, no puede empezar antes de que se incorporen: pon el día en "
+        "training_start_business_day. Si es para otras personas, null.",
         '{"content": "...", "currency": "EUR", "to_confirm": [], "training_start_business_day": 40}',
         "programas de formación corporativa, duración y tarifas",
     ),
@@ -132,6 +135,7 @@ def _source(state: SectionState) -> str:
         "ASPECTOS CLAVE:", *(f"- {a.aspect} («{a.evidence}»)" for a in analysis.key_aspects),
         "PENDIENTE DE PREGUNTAR:", *(f"- {q}" for q in analysis.open_questions),
         f"TARIFAS Y POLÍTICAS DE NEXOVA:\n{state['knowledge'] or '(no disponibles)'}",
+        f"CAMBIOS QUE PIDE EL RESPONSABLE:\n{state.get('instructions') or '(ninguno)'}",
     ])
 
 
@@ -144,10 +148,11 @@ def _generator(department: DepartmentId):
         store = runtime(config).store
         iteration = state.get("iteration", 0) + 1
         if iteration == 1:
-            store.set_status(state["ticket_id"], Status.GENERANDO_BORRADOR)
+            if not state.get("instructions"):  # al corregir en la Parte 3, el ticket sigue esperando
+                store.set_status(state["ticket_id"], Status.GENERANDO_BORRADOR)
             state = {**state, "knowledge": _knowledge(department)}
         source = _source(state)
-        if previous := state.get("evaluation"):
+        if (previous := state.get("evaluation")) and not previous.overall_pass:
             source += f"\nTU BORRADOR ANTERIOR:\n{state['draft'].content}\nCORRIGE ESTO:\n{previous.feedback_for_generator}"
         draft = ask_json(
             f"redactor de {department}",
@@ -158,7 +163,8 @@ def _generator(department: DepartmentId):
             source, Draft,
         )
         store.save_draft(state["ticket_id"], department, SectionStatus.EVALUATING, iteration, draft, None)
-        store.set_status(state["ticket_id"], Status.EN_EVALUACION)
+        if not state.get("instructions"):
+            store.set_status(state["ticket_id"], Status.EN_EVALUACION)
         return {"draft": draft, "iteration": iteration, "knowledge": state["knowledge"]}
 
     return generate
@@ -236,6 +242,22 @@ def _department_graph(department: DepartmentId) -> CompiledStateGraph:
     return builder.compile(name=f"rfp_section_{department}")
 
 
+@lru_cache(maxsize=len(DepartmentId))
+def get_department_graph(department: DepartmentId) -> CompiledStateGraph:
+    return _department_graph(department)
+
+
+def revise(
+    ticket_id: str, handoff: Handoff, department: DepartmentId, draft: Draft, instructions: str, config: RunnableConfig
+) -> DraftedSection:
+    """Vuelve a redactar una sección con lo que pide una persona, y pasa otra vez la evaluación."""
+    section = next(s for s in handoff.sections if s.department_id == department)
+    return get_department_graph(department).invoke({
+        "ticket_id": ticket_id, "metadata": handoff.metadata, "section": section, "knowledge": "",
+        "instructions": f"{instructions}\nTEXTO ACTUAL:\n{draft.content}",
+    }, {"configurable": {"runtime": runtime(config)}})["drafted"][0]
+
+
 # --- Todos los departamentos ------------------------------------------------------------------------------
 
 
@@ -254,7 +276,7 @@ def assign(state: DraftingState) -> list[Send]:
 def get_drafting_graph() -> CompiledStateGraph:
     builder = StateGraph(DraftingState)
     for department in DepartmentId:
-        graph = _department_graph(department)
+        graph = get_department_graph(department)
 
         # Función y no subgrafo directo: solo vuelve `drafted`, no el estado interno de la sección
         def run(state: SectionState, config: RunnableConfig, graph=graph) -> dict:

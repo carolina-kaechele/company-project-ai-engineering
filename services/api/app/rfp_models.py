@@ -11,12 +11,12 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_serializer
 from pydantic import Field as PydanticField
-from sqlalchemy import JSON, CheckConstraint, Column, DateTime, Engine, UniqueConstraint, inspect, text
+from sqlalchemy import JSON, CheckConstraint, Column, DateTime, Engine, Text, UniqueConstraint, inspect, text
 from sqlmodel import Field, SQLModel
 
 from app.agent import rag_import  # noqa: F401  (pone data/ en el path)
 from app.inventory_catalog import sql_in
-from data.pipelines.rfp_intake.schemas import ClientHq, Status
+from data.pipelines.rfp_intake.schemas import ApprovalStatus, ClientHq, Status
 from data.pipelines.rfp_intake.schemas import DepartmentId as Department
 
 
@@ -92,6 +92,8 @@ class RfpTicket(SQLModel, table=True):
     failed: bool = False
     # Contrato con la Parte 2 (schemas.Handoff). Que exista es la señal de que puede empezar
     handoff: dict | None = Field(default=None, sa_column=Column(JSON))
+    # Conflictos abiertos entre secciones (schemas.Conflict)
+    conflicts: list[dict] | None = Field(default=None, sa_column=Column(JSON))
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC), sa_column=_now_column())
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC), sa_column=_now_column())
 
@@ -101,7 +103,8 @@ class RfpTicket(SQLModel, table=True):
 
 
 class DepartmentSection(SQLModel, table=True):
-    """Lo que aporta un departamento: aspectos clave (Parte 1), borrador y evaluación (Parte 2)."""
+    """Lo que aporta un departamento: aspectos clave (Parte 1), borrador y evaluación (Parte 2) y firma
+    (Parte 3)."""
 
     __tablename__ = "department_section"
     __table_args__ = (
@@ -122,6 +125,25 @@ class DepartmentSection(SQLModel, table=True):
     # schemas.Draft y schemas.EvaluationResult
     draft_content: dict | None = Field(default=None, sa_column=Column(JSON))
     evaluation_results: dict | None = Field(default=None, sa_column=Column(JSON))
+    # Parte 3
+    approval_status: str | None = Field(default=None, max_length=20)
+    approver: str | None = Field(default=None, max_length=320)
+    approved_at: datetime | None = Field(default=None, sa_column=_now_column(nullable=True))
+    # El motivo de la persona, o por qué se le vuelve a preguntar
+    review_message: str | None = Field(default=None, max_length=1500)
+
+
+class RfpFinalDocument(SQLModel, table=True):
+    """El documento con todas las secciones firmadas (schemas.FinalDocument)."""
+
+    __tablename__ = "rfp_final_document"
+
+    ticket_id: int = Field(foreign_key="rfp_ticket.id", primary_key=True, ondelete="CASCADE")
+    sections: list[dict] = _json(list)
+    currency: str | None = Field(default=None, max_length=3)
+    to_confirm: list[str] = _json(list)
+    markdown: str = Field(sa_column=Column(Text, nullable=False))
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC), sa_column=_now_column())
 
 
 class RfpNodeRun(SQLModel, table=True):
@@ -146,13 +168,17 @@ def upgrade_rfp_tables(engine: Engine) -> None:
     if engine.dialect.name != "postgresql" or not tables.has_table("rfp_ticket"):
         return
     # Columnas que han ido añadiendo las partes siguientes. Todas admiten NULL
-    if tables.has_table(DepartmentSection.__tablename__):
-        existing = {column["name"] for column in tables.get_columns(DepartmentSection.__tablename__)}
+    def add_missing(table) -> None:
+        existing = {column["name"] for column in tables.get_columns(table.name)}
         with engine.begin() as db:
-            for column in DepartmentSection.__table__.columns:
+            for column in table.columns:
                 if column.name not in existing:
                     kind = column.type.compile(engine.dialect)
-                    db.execute(text(f"ALTER TABLE department_section ADD COLUMN {column.name} {kind}"))
+                    db.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {column.name} {kind}"))
+
+    if tables.has_table(DepartmentSection.__tablename__):
+        add_missing(DepartmentSection.__table__)
+        add_missing(RfpTicket.__table__)
     if "event_seq" in {column["name"] for column in tables.get_columns("rfp_ticket")}:
         return
     rename = " ".join(
@@ -165,7 +191,7 @@ def upgrade_rfp_tables(engine: Engine) -> None:
             "ALTER TABLE rfp_ticket DROP CONSTRAINT ck_rfp_ticket_status, ADD COLUMN event_seq INTEGER, "
             "ADD COLUMN raw_pdf_path VARCHAR(200), ADD COLUMN file_name VARCHAR(200), "
             "ADD COLUMN status_reason VARCHAR(700), ADD COLUMN failed BOOLEAN NOT NULL DEFAULT false, "
-            "ADD COLUMN handoff JSON, ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT now()",
+            "ADD COLUMN handoff JSON, ADD COLUMN conflicts JSON, ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT now()",
             f"UPDATE rfp_ticket SET event_seq = id, updated_at = created_at, status = CASE status {rename} END",
             f"ALTER TABLE rfp_ticket ADD CONSTRAINT ck_rfp_ticket_status CHECK (status IN ({sql_in(Status)})), "
             "ADD CONSTRAINT uq_rfp_ticket_event_seq UNIQUE (event_seq)",
@@ -232,6 +258,16 @@ class SectionRead(BaseModel):
     iterations: int | None
     draft_content: dict | None
     evaluation_results: dict | None
+    approval_status: ApprovalStatus | None
+    approver: str | None
+    approved_at: datetime | None
+    review_message: str | None
+
+
+class ConflictRead(BaseModel):
+    trigger_id: str
+    arbiter: str
+    message: str
 
 
 class TicketDetail(TicketSummary):
@@ -243,6 +279,7 @@ class TicketDetail(TicketSummary):
     summary: str | None
     open_questions: list[str]
     sections: list[SectionRead]
+    conflicts: list[ConflictRead]
 
 
 class NodeRunRead(BaseModel):
@@ -252,3 +289,38 @@ class NodeRunRead(BaseModel):
     input: dict
     output: dict | None
     error: str | None
+
+
+class ReviewItem(BaseModel):
+    """Lo mínimo para decidir sobre una sección sin releer la RFP."""
+    ticket_id: str
+    client_name: str | None
+    client_hq: ClientHq | None
+    deadline: date | None
+    summary: str | None
+    ticket_failed: bool
+    section: SectionRead
+
+
+class DecisionCreate(BaseModel):
+    """Body de la decisión. Quién decide sale del token."""
+    model_config = ConfigDict(extra="forbid")
+    action: Annotated[str, StringConstraints(pattern="^(approve|request_changes|reject)$")]
+    comment: str | None = PydanticField(default=None, max_length=1000)
+    edited_content: str | None = PydanticField(default=None, min_length=1, max_length=6000)
+    time_to_close_business_days: int | None = PydanticField(default=None, ge=0, le=1000)
+    training_start_business_day: int | None = PydanticField(default=None, ge=0, le=1000)
+
+
+class ReopenCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class FinalDocumentRead(BaseModel):
+    ticket_id: str
+    currency: str | None
+    sections: list[dict]
+    to_confirm: list[str]
+    markdown: str
+    generated_at: datetime

@@ -10,13 +10,19 @@ from typing import Any, Protocol
 from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel
 
+from langgraph.errors import GraphInterrupt
+
 from data.pipelines.rfp_intake.schemas import (
+    ApprovalStatus,
+    Conflict,
     DepartmentId,
     Draft,
     EvaluationResult,
+    FinalDocument,
     Handoff,
     Metadata,
     Section,
+    SectionRecord,
     SectionStatus,
     Status,
 )
@@ -34,6 +40,15 @@ class Store(Protocol):
         draft: Draft, evaluation: EvaluationResult | None,
     ) -> None: ...
     def other_clients(self, ticket_id: str) -> list[str]: ...
+    # Parte 3
+    def load_handoff(self, ticket_id: str) -> Handoff: ...
+    def load_sections(self, ticket_id: str) -> list[SectionRecord]: ...
+    def set_approval(
+        self, ticket_id: str, department_id: DepartmentId, status: ApprovalStatus,
+        approver: str | None = None, message: str | None = None,
+    ) -> None: ...
+    def save_conflicts(self, ticket_id: str, conflicts: list[Conflict]) -> None: ...
+    def save_final_document(self, ticket_id: str, document: FinalDocument) -> None: ...
     def log_node(self, ticket_id: str, run: dict[str, Any]) -> None: ...
 
 
@@ -74,6 +89,9 @@ def traced(agent: str, *reads: str):
                 output = node(state, config)
                 entry["output"] = _plain(output)
                 return output
+            except GraphInterrupt:
+                entry["output"] = {"waiting_for_human": True}  # no es un fallo: es la pausa
+                raise
             except Exception as error:
                 entry["error"] = type(error).__name__
                 raise

@@ -45,6 +45,8 @@ uv run pytest            # o: .venv/Scripts/python -m pytest
 | GET    | `/agent/memory`, `/agent/memory/proposals` | Lo que recuerda el agente y quién lo decidió. `DELETE /agent/memory/{id}` lo olvida (supervisor) |
 | GET    | `/agent/guardrails`             | Cuántas veces ha actuado cada guardrail (`hours`, `session_id`). Supervisor |
 | POST   | `/rfp/uploads`                  | Sube una RFP en PDF. `GET /rfp/tickets/{id}`, `/runs` y `POST /retry`. Ver `data/pipelines/rfp_intake/README.md` |
+| GET    | `/rfp/tickets/{id}/document`     | Propuesta final. `POST /rfp/tickets/{id}/sections/{departamento}/reopen` reabre una sección rechazada |
+| GET    | `/rfp-approvals`                | Secciones por aprobar de tu departamento (supervisor). `POST /{id}/{departamento}` decide |
 | POST   | `/oauth/token`                  | Tokens del servidor MCP. Ver `mcps/company-tools/README.md` |
 | *      | `/candidates/...`               | Portal de candidatos y LinkedIn. Ver `docs/security/federated-auth.md` |
 | GET    | `/audit`, `/audit/verify`       | Registro de auditoría. Ver `docs/security/audit-log.md` |

@@ -98,12 +98,18 @@ _DRAFTS = {
 def _draft(department: str, text: str) -> dict:
     """El de soporte olvida el SLA la primera vez, para que se vea el ciclo de corrección."""
     content, commitments = _DRAFTS[department]
-    corrected = "SLA de respuesta de 24 horas" in text.split("CORRIGE ESTO:")[-1] if "CORRIGE ESTO:" in text else False
+    asked = text.split("CAMBIOS QUE PIDE EL RESPONSABLE:")[-1]
+    corrected = "SLA de respuesta de 24 horas" in asked
+    commitments = dict(commitments)
+    if start := re.search(r"antes del día hábil (\d+)", asked):
+        commitments["training_start_business_day"] = int(start[1])
     known = text.split("PENDIENTE DE PREGUNTAR:")[0]
     aspects = "\n".join(f"- {a.strip()}" for a in re.findall(r"^- [^:\n]+: (.+?) \(«", known, re.M) if len(a.split()) < 30)
     hq = re.search(r'"client_hq":"(\w+)"', text)
     draft = {
-        "content": content.format(aspects=aspects, sla="Respondemos con un SLA de respuesta de 24 horas. " if corrected else ""),
+        "content": re.sub(r"\n{3,}", "\n\n", content.format(
+            aspects=aspects, sla="Respondemos con un SLA de respuesta de 24 horas. " if corrected else ""
+        )),
         "currency": {"Spain": "EUR", "Miami": "USD"}.get(hq[1]) if hq else None,
         "to_confirm": ["Precio en la moneda del cliente"], **commitments,
     }

@@ -1,6 +1,7 @@
 import { LogoutButton } from "@/components/LogoutButton";
 import { Can } from "@/components/MeProvider";
 import { NavLink } from "@/components/NavLink";
+import { CanReview } from "@/components/rfp/CanReview";
 import { AREAS, EMPRESA } from "@/lib/nexova";
 
 export function Sidebar() {
@@ -22,6 +23,11 @@ export function Sidebar() {
                 <NavLink href="/rfp">Solicitudes RFP</NavLink>
               </li>
             </Can>
+            <CanReview>
+              <li>
+                <NavLink href="/aprobaciones">Aprobar propuestas</NavLink>
+              </li>
+            </CanReview>
             <li>
               <NavLink href="/incidencias">Incidencias</NavLink>
             </li>

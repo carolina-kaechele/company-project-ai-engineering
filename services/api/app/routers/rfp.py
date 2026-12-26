@@ -17,7 +17,16 @@ from app.auditing import Auditor, get_auditor
 from app.database import get_db
 from app.deps import oauth2_scheme, token_expiry
 from app.permissions import require_in
-from app.rfp_models import NodeRunRead, RfpTicketCreate, RfpTicketEvent, TicketDetail, TicketSummary
+from app.rfp_models import (
+    Department,
+    FinalDocumentRead,
+    NodeRunRead,
+    ReopenCreate,
+    RfpTicketCreate,
+    RfpTicketEvent,
+    TicketDetail,
+    TicketSummary,
+)
 from app.services import rfp
 from app.services.pubsub import SubscriberTooSlow, pubsub
 
@@ -91,6 +100,31 @@ def retry_ticket(ticket_id: str, auditor: Auditor = Depends(get_auditor)) -> dic
     if not rfp.retry(ticket_id):
         raise HTTPException(status_code=409, detail="Esta solicitud no tiene un análisis fallido")
     auditor.record("rfp_ticket.retried", "rfp_ticket", ticket_id, department_id=RFP_DEPARTMENT)
+    return {"ticket_id": ticket_id}
+
+
+@router.get("/tickets/{ticket_id}/document", response_model=FinalDocumentRead)
+def read_document(ticket_id: str, session: Session = Depends(get_db)) -> FinalDocumentRead:
+    """La propuesta final. Solo existe cuando han firmado todos los departamentos."""
+    found = rfp.read_document(session, ticket_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Esa solicitud todavía no tiene documento final")
+    return found
+
+
+@router.post(
+    "/tickets/{ticket_id}/sections/{department_id}/reopen", status_code=202,
+    dependencies=[Depends(require_in(RFP_DEPARTMENT, Capability.UPDATE))],
+)
+def reopen_section(
+    ticket_id: str, department_id: Department, body: ReopenCreate, auditor: Auditor = Depends(get_auditor)
+) -> dict:
+    """Vuelve a pedir la aprobación de una sección rechazada. Supervisor de Ventas."""
+    if not rfp.reopen(ticket_id, department_id, body.comment):
+        raise HTTPException(status_code=409, detail="Esa sección no está rechazada")
+    auditor.record(
+        "rfp_section.reopened", "rfp_ticket", ticket_id, department_id=RFP_DEPARTMENT, section=department_id.value
+    )
     return {"ticket_id": ticket_id}
 
 
