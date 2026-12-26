@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Can } from "@/components/MeProvider";
 import { RfpDocument } from "@/components/rfp/RfpDocument";
-import { Fact, List, Notice, button, card, field } from "@/components/rfp/ui";
-import { useRfpPolling } from "@/components/rfp/useRfpPolling";
+import { Fact, List, Notice, button, card, field } from "@/components/ui";
+import { usePolling } from "@/components/usePolling";
 import { errorMessage } from "@/lib/account";
 import {
   DEPARTMENT_LABELS,
@@ -38,7 +38,7 @@ export function RfpDetail({ ticketId }: { ticketId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
-  useRfpPolling(ticket?.running ?? false, load);
+  usePolling(ticket?.running ?? false, load);
 
   async function retry() {
     try {

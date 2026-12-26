@@ -1,0 +1,932 @@
+{
+ "la-empresa": [
+  {
+   "id": "la-empresa-1",
+   "set": "a",
+   "section": "Tres líneas de negocio",
+   "question": "¿Cuáles son las tres líneas de negocio de Nexova?",
+   "options": [
+    "Headhunting, soporte al cliente externalizado y formación corporativa",
+    "Headhunting, nóminas y asesoría legal",
+    "Formación, marketing y software a medida"
+   ]
+  },
+  {
+   "id": "la-empresa-2",
+   "set": "a",
+   "section": "Por qué tienes que conocer las tres",
+   "question": "Un cliente de selección te cuenta que su equipo de mandos no sabe delegar. ¿Qué haces?",
+   "options": [
+    "Avisar a Ventas: puede ser una oportunidad de formación",
+    "Nada: no es de mi línea de negocio",
+    "Ofrecerle yo un curso con su precio"
+   ]
+  },
+  {
+   "id": "la-empresa-3",
+   "set": "a",
+   "section": "Nuestros clientes",
+   "question": "¿Qué tipo de empresa es nuestro cliente habitual?",
+   "options": [
+    "Una empresa mediana de tecnología, retail o servicios financieros",
+    "Una administración pública",
+    "Una persona que busca empleo"
+   ]
+  },
+  {
+   "id": "la-empresa-4",
+   "set": "a",
+   "section": "Valencia y Miami",
+   "question": "¿Dónde está la sede de Nexova?",
+   "options": [
+    "En Valencia",
+    "En Miami",
+    "En Madrid"
+   ]
+  },
+  {
+   "id": "la-empresa-5",
+   "set": "a",
+   "section": "La apuesta por la IA",
+   "question": "¿Quién toma las decisiones sobre personas cuando se usan herramientas de IA?",
+   "options": [
+    "Una persona",
+    "La herramienta",
+    "El equipo de AI Engineering"
+   ]
+  },
+  {
+   "id": "la-empresa-6",
+   "set": "b",
+   "section": "Quiénes somos",
+   "question": "¿Quién dirige Nexova desde su fundación?",
+   "options": [
+    "Laura Mendoza",
+    "Sergio Molina",
+    "Patricia Solís"
+   ]
+  },
+  {
+   "id": "la-empresa-7",
+   "set": "b",
+   "section": "Tres líneas de negocio",
+   "question": "¿Qué línea aporta más ingresos?",
+   "options": [
+    "Selección",
+    "Formación",
+    "Soporte"
+   ]
+  },
+  {
+   "id": "la-empresa-8",
+   "set": "b",
+   "section": "Tres líneas de negocio",
+   "question": "¿Qué hacen nuestros equipos de soporte externalizado?",
+   "options": [
+    "Atienden incidencias en nombre de otras empresas",
+    "Arreglan los ordenadores de Nexova",
+    "Buscan candidatos por teléfono"
+   ]
+  },
+  {
+   "id": "la-empresa-9",
+   "set": "b",
+   "section": "Valencia y Miami",
+   "question": "¿Qué es la oficina de Miami?",
+   "options": [
+    "Una oficina de expansión",
+    "La sede central",
+    "Un centro de formación para candidatos"
+   ]
+  },
+  {
+   "id": "la-empresa-10",
+   "set": "b",
+   "section": "La apuesta por la IA",
+   "question": "¿De quién depende el equipo de AI Engineering?",
+   "options": [
+    "Del CTO, Sergio Molina",
+    "De Ventas",
+    "De un proveedor externo"
+   ]
+  }
+ ],
+ "como-operamos": [
+  {
+   "id": "como-operamos-1",
+   "set": "a",
+   "section": "Un proceso de selección, de principio a fin",
+   "question": "¿Cuál es el orden de un proceso de selección?",
+   "options": [
+    "Briefing, búsqueda, shortlist, entrevistas y contratación",
+    "Búsqueda, briefing, entrevistas, shortlist y contratación",
+    "Shortlist, briefing, búsqueda, contratación y entrevistas"
+   ]
+  },
+  {
+   "id": "como-operamos-2",
+   "set": "a",
+   "section": "Quién decide en cada proceso",
+   "question": "¿Quién decide a qué finalista se contrata?",
+   "options": [
+    "El cliente",
+    "El consultor de selección",
+    "Recursos Humanos de Nexova"
+   ]
+  },
+  {
+   "id": "como-operamos-3",
+   "set": "a",
+   "section": "Plazos de una búsqueda",
+   "question": "Un cliente pregunta si la búsqueda ejecutiva estará en 8 semanas. ¿Qué es ese plazo?",
+   "options": [
+    "Un promedio, salvo que el contrato lo garantice",
+    "Una garantía en todos los casos",
+    "El máximo que permite la ley"
+   ]
+  },
+  {
+   "id": "como-operamos-4",
+   "set": "a",
+   "section": "Cómo funciona el soporte externalizado",
+   "question": "¿En cuánto tiempo nos comprometemos a resolver una incidencia?",
+   "options": [
+    "24 horas",
+    "48 horas",
+    "Una semana"
+   ]
+  },
+  {
+   "id": "como-operamos-5",
+   "set": "a",
+   "section": "Cómo se vende y se imparte la formación",
+   "question": "¿Quién prepara e imparte los programas de formación?",
+   "options": [
+    "El equipo de Elena Vargas",
+    "El equipo de Ventas",
+    "El cliente"
+   ]
+  },
+  {
+   "id": "como-operamos-6",
+   "set": "b",
+   "section": "Un proceso de selección, de principio a fin",
+   "question": "¿Qué es la shortlist?",
+   "options": [
+    "La lista corta de finalistas que ve el cliente",
+    "La lista de todos los CV recibidos",
+    "La lista de clientes activos"
+   ]
+  },
+  {
+   "id": "como-operamos-7",
+   "set": "b",
+   "section": "Un proceso de selección, de principio a fin",
+   "question": "¿Con qué empieza un proceso de selección?",
+   "options": [
+    "Con el briefing del cliente",
+    "Con las entrevistas",
+    "Con la criba de CV"
+   ]
+  },
+  {
+   "id": "como-operamos-8",
+   "set": "b",
+   "section": "Plazos de una búsqueda",
+   "question": "Han pasado 4 semanas de una búsqueda ejecutiva sin ningún candidato cualificado. ¿Qué hace el consultor?",
+   "options": [
+    "Avisa a Javier Almeida y al cliente",
+    "Espera a que se cumplan las 8 semanas",
+    "Cierra el proceso"
+   ]
+  },
+  {
+   "id": "como-operamos-9",
+   "set": "b",
+   "section": "Cómo funciona el soporte externalizado",
+   "question": "¿Dónde se registra cada incidencia?",
+   "options": [
+    "En el helpdesk",
+    "En un email al cliente",
+    "En ningún sitio si se resuelve rápido"
+   ]
+  },
+  {
+   "id": "como-operamos-10",
+   "set": "b",
+   "section": "Cómo se vende y se imparte la formación",
+   "question": "¿Quién detecta la necesidad de formación y presenta el catálogo?",
+   "options": [
+    "Ventas",
+    "Soporte",
+    "Tecnología"
+   ]
+  }
+ ],
+ "como-trabajamos": [
+  {
+   "id": "como-trabajamos-1",
+   "set": "a",
+   "section": "Herramientas de todos",
+   "question": "Tienes algo urgente para un compañero. ¿Por dónde se lo dices?",
+   "options": [
+    "Por Slack",
+    "Por email",
+    "Por el ATS"
+   ]
+  },
+  {
+   "id": "como-trabajamos-2",
+   "set": "a",
+   "section": "Cuándo tendrás acceso",
+   "question": "¿Qué hace falta para que se soliciten tus accesos al ATS, HubSpot o el helpdesk?",
+   "options": [
+    "Firmar la confidencialidad y superar los lineamientos",
+    "Que lo pida mi responsable",
+    "Llevar un mes en la empresa"
+   ]
+  },
+  {
+   "id": "como-trabajamos-3",
+   "set": "a",
+   "section": "Cómo registrar bien",
+   "question": "¿Cuándo registras una llamada con un cliente?",
+   "options": [
+    "El mismo día",
+    "Al final de la semana",
+    "Cuando se cierre el trato"
+   ]
+  },
+  {
+   "id": "como-trabajamos-4",
+   "set": "a",
+   "section": "No dupliques",
+   "question": "Vas a crear una ficha de empresa. ¿Qué haces antes?",
+   "options": [
+    "Buscar si ya existe",
+    "Pedir permiso a Tecnología",
+    "Crearla y borrar luego la repetida"
+   ]
+  },
+  {
+   "id": "como-trabajamos-5",
+   "set": "b",
+   "section": "Herramientas de todos",
+   "question": "¿Qué usamos para el calendario y los documentos?",
+   "options": [
+    "Google Workspace",
+    "Slack",
+    "El helpdesk"
+   ]
+  },
+  {
+   "id": "como-trabajamos-6",
+   "set": "b",
+   "section": "Cuándo tendrás acceso",
+   "question": "Tu responsable quiere adelantarte el acceso al ATS antes de terminar los lineamientos. ¿Puede?",
+   "options": [
+    "No, nadie puede adelantarlo",
+    "Sí, es mi responsable",
+    "Sí, si lo pide por escrito"
+   ]
+  },
+  {
+   "id": "como-trabajamos-7",
+   "set": "b",
+   "section": "Cómo registrar bien",
+   "question": "¿Cuál de estas notas está bien escrita?",
+   "options": [
+    "«Acordamos una demo el martes 12. La prepara Ana»",
+    "«Cliente pesado, no creo que compre»",
+    "«Llamada hecha»"
+   ]
+  },
+  {
+   "id": "como-trabajamos-8",
+   "set": "b",
+   "section": "Cómo registrar bien",
+   "question": "¿Qué lleva siempre el siguiente paso?",
+   "options": [
+    "Fecha y responsable",
+    "El nombre del CEO",
+    "Una opinión sobre el cliente"
+   ]
+  },
+  {
+   "id": "como-trabajamos-9",
+   "set": "a",
+   "section": "Tu herramienta en Selección: el ATS",
+   "question": "¿Dónde guardas el CV de un candidato?",
+   "options": [
+    "En el ATS",
+    "En mi ordenador",
+    "En un canal de Slack"
+   ],
+   "only": "talent_selection"
+  },
+  {
+   "id": "como-trabajamos-10",
+   "set": "b",
+   "section": "Tu herramienta en Selección: el ATS",
+   "question": "Un candidato pasa a entrevista. ¿Dónde lo anotas?",
+   "options": [
+    "En el ATS",
+    "En HubSpot",
+    "En mi agenda"
+   ],
+   "only": "talent_selection"
+  },
+  {
+   "id": "como-trabajamos-11",
+   "set": "a",
+   "section": "Tu herramienta en Ventas: HubSpot",
+   "question": "¿Qué tiene que tener toda oportunidad en HubSpot?",
+   "options": [
+    "Responsable, estado y siguiente paso",
+    "Solo el nombre de la empresa",
+    "Una estimación de la comisión"
+   ],
+   "only": "sales"
+  },
+  {
+   "id": "como-trabajamos-12",
+   "set": "b",
+   "section": "Tu herramienta en Ventas: HubSpot",
+   "question": "¿Qué es HubSpot en Nexova?",
+   "options": [
+    "Nuestro CRM",
+    "El sistema de candidatos",
+    "El chat interno"
+   ],
+   "only": "sales"
+  },
+  {
+   "id": "como-trabajamos-13",
+   "set": "a",
+   "section": "Tu herramienta en Soporte: el helpdesk",
+   "question": "Resuelves una incidencia en la primera llamada. ¿La registras?",
+   "options": [
+    "Sí, siempre",
+    "No, ya está resuelta",
+    "Solo si el cliente lo pide"
+   ],
+   "only": "customer_support"
+  },
+  {
+   "id": "como-trabajamos-14",
+   "set": "b",
+   "section": "Tu herramienta en Soporte: el helpdesk",
+   "question": "Ves que no vas a llegar a las 24 horas. ¿Cuándo avisas a tu supervisor?",
+   "options": [
+    "Antes de que se cumplan",
+    "Cuando se hayan cumplido",
+    "Solo si el cliente se queja"
+   ],
+   "only": "customer_support"
+  },
+  {
+   "id": "como-trabajamos-15",
+   "set": "a",
+   "section": "Tus herramientas en Formación",
+   "question": "¿Cuándo registras la asistencia a una sesión?",
+   "options": [
+    "El mismo día",
+    "Al final del trimestre",
+    "Solo si lo pide el cliente"
+   ],
+   "only": "corporate_training"
+  },
+  {
+   "id": "como-trabajamos-16",
+   "set": "b",
+   "section": "Tus herramientas en Formación",
+   "question": "¿Dónde están el catálogo y las inscripciones?",
+   "options": [
+    "En Google Workspace",
+    "En el ATS",
+    "En el helpdesk"
+   ],
+   "only": "corporate_training"
+  },
+  {
+   "id": "como-trabajamos-17",
+   "set": "a",
+   "section": "Tu herramienta en Marketing: HubSpot",
+   "question": "¿Qué dato no puede faltar en un contacto que llega de una campaña?",
+   "options": [
+    "Su origen",
+    "Su edad",
+    "Su sueldo"
+   ],
+   "only": "marketing"
+  },
+  {
+   "id": "como-trabajamos-18",
+   "set": "b",
+   "section": "Tu herramienta en Marketing: HubSpot",
+   "question": "¿Dónde van los contactos que llegan de la web?",
+   "options": [
+    "A HubSpot",
+    "Al ATS",
+    "A un documento propio"
+   ],
+   "only": "marketing"
+  },
+  {
+   "id": "como-trabajamos-19",
+   "set": "a",
+   "section": "Tus herramientas en Recursos Humanos",
+   "question": "¿Dónde se guardan los documentos de la plantilla?",
+   "options": [
+    "En la carpeta de Recursos Humanos",
+    "En Slack",
+    "En el ATS"
+   ],
+   "only": "human_resources"
+  },
+  {
+   "id": "como-trabajamos-20",
+   "set": "b",
+   "section": "Tus herramientas en Recursos Humanos",
+   "question": "¿Puedes pasar un documento de un compañero por Slack?",
+   "options": [
+    "No, nunca",
+    "Sí, si es urgente",
+    "Sí, por mensaje privado"
+   ],
+   "only": "human_resources"
+  },
+  {
+   "id": "como-trabajamos-21",
+   "set": "a",
+   "section": "Tus herramientas en Tecnología",
+   "question": "Administras un sistema. ¿Puedes consultar los datos que contiene?",
+   "options": [
+    "No, administrarlo no me autoriza",
+    "Sí, porque tengo acceso",
+    "Sí, si nadie se entera"
+   ],
+   "only": "technology"
+  },
+  {
+   "id": "como-trabajamos-22",
+   "set": "b",
+   "section": "Tus herramientas en Tecnología",
+   "question": "¿Qué necesitas para dar un acceso?",
+   "options": [
+    "La solicitud registrada",
+    "Un mensaje de la persona",
+    "Que lo pida su compañero"
+   ],
+   "only": "technology"
+  }
+ ],
+ "lineamientos": [
+  {
+   "id": "lineamientos-1",
+   "set": "a",
+   "section": "Confidencialidad de los candidatos",
+   "question": "Un compañero de Ventas te pregunta si una persona está en un proceso de selección. ¿Qué respondes?",
+   "options": [
+    "Que no puedo dar esa información",
+    "Sí o no, pero sin detalles",
+    "Se lo digo, porque es de Nexova"
+   ]
+  },
+  {
+   "id": "lineamientos-2",
+   "set": "a",
+   "section": "Confidencialidad de los clientes",
+   "question": "Alguien de fuera te pregunta para qué empresas trabajáis. ¿Qué haces?",
+   "options": [
+    "No digo quiénes son",
+    "Digo solo las más conocidas",
+    "Le paso la lista"
+   ]
+  },
+  {
+   "id": "lineamientos-3",
+   "set": "a",
+   "section": "Protección de datos (RGPD)",
+   "question": "Has enviado un archivo con datos personales a la persona equivocada. ¿Qué haces?",
+   "options": [
+    "Avisar de inmediato a mi responsable y a Tecnología",
+    "Pedirle que lo borre y no decir nada",
+    "Esperar a ver si pasa algo"
+   ]
+  },
+  {
+   "id": "lineamientos-4",
+   "set": "a",
+   "section": "Exclusividad de candidatos",
+   "question": "Un candidato en proceso con un cliente encaja con otro. ¿Se lo presentas ya?",
+   "options": [
+    "No, hasta que se cierre o se retire del primero",
+    "Sí, así tiene más opciones",
+    "Sí, si no se lo digo al primer cliente"
+   ]
+  },
+  {
+   "id": "lineamientos-5",
+   "set": "a",
+   "section": "Código de conducta",
+   "question": "Un proveedor te manda un regalo. ¿Lo aceptas?",
+   "options": [
+    "No",
+    "Sí, si es pequeño",
+    "Sí, si lo comparto con el equipo"
+   ]
+  },
+  {
+   "id": "lineamientos-6",
+   "set": "b",
+   "section": "Confidencialidad de los candidatos",
+   "question": "¿Con quién se puede compartir el CV de un candidato dentro de Nexova?",
+   "options": [
+    "Con nadie fuera de Selección",
+    "Con cualquier departamento",
+    "Con quien lo pida por email"
+   ]
+  },
+  {
+   "id": "lineamientos-7",
+   "set": "b",
+   "section": "Confidencialidad de los clientes",
+   "question": "En una propuesta quieres contar un caso de éxito. ¿Cómo lo haces?",
+   "options": [
+    "Sin nombrar al cliente",
+    "Con su nombre, porque es positivo",
+    "Con su logo, pero sin su nombre"
+   ]
+  },
+  {
+   "id": "lineamientos-8",
+   "set": "b",
+   "section": "Protección de datos (RGPD)",
+   "question": "Una persona pide que borremos sus datos. ¿Qué haces?",
+   "options": [
+    "Pasarlo a Recursos Humanos el mismo día",
+    "Borrarlos yo de donde los encuentre",
+    "Contestar que no es posible"
+   ]
+  },
+  {
+   "id": "lineamientos-9",
+   "set": "b",
+   "section": "Exclusividad de candidatos",
+   "question": "¿Puede un candidato estar a la vez en procesos de dos clientes nuestros?",
+   "options": [
+    "No",
+    "Sí, siempre",
+    "Sí, si son de sectores distintos"
+   ]
+  },
+  {
+   "id": "lineamientos-10",
+   "set": "b",
+   "section": "Código de conducta",
+   "question": "Un amigo tuyo es candidato en un proceso en el que participas. ¿Qué haces?",
+   "options": [
+    "Decirlo antes de participar",
+    "No decir nada y ser imparcial",
+    "Ayudarle con las preguntas"
+   ]
+  }
+ ],
+ "consultor-seleccion": [
+  {
+   "id": "consultor-seleccion-1",
+   "set": "a",
+   "section": "Responsabilidades",
+   "question": "¿Qué haces primero en un proceso nuevo?",
+   "options": [
+    "Recoger el briefing y confirmar que lo he entendido",
+    "Publicar la oferta",
+    "Pedir los CV al cliente"
+   ]
+  },
+  {
+   "id": "consultor-seleccion-2",
+   "set": "a",
+   "section": "Responsabilidades",
+   "question": "¿A qué candidatos mantienes informados?",
+   "options": [
+    "A todos, también a los descartados",
+    "Solo a los finalistas",
+    "Solo al contratado"
+   ]
+  },
+  {
+   "id": "consultor-seleccion-3",
+   "set": "a",
+   "section": "Tus primeros 90 días",
+   "question": "¿Qué haces en los primeros 30 días?",
+   "options": [
+    "Acompañar a un consultor con experiencia en un proceso completo",
+    "Llevar tres procesos por mi cuenta",
+    "Solo leer documentación"
+   ]
+  },
+  {
+   "id": "consultor-seleccion-4",
+   "set": "a",
+   "section": "Con quién trabajas",
+   "question": "¿Quién te pasa el cliente?",
+   "options": [
+    "Ventas",
+    "Soporte",
+    "Marketing"
+   ]
+  },
+  {
+   "id": "consultor-seleccion-5",
+   "set": "a",
+   "section": "Qué no haces",
+   "question": "El cliente te pide una rebaja. ¿Qué haces?",
+   "options": [
+    "Pasarlo a Ventas, que negocia las tarifas",
+    "Dársela si es buen cliente",
+    "Decirle que no y cerrar el proceso"
+   ]
+  },
+  {
+   "id": "consultor-seleccion-6",
+   "set": "b",
+   "section": "Responsabilidades",
+   "question": "¿Cuántos CV se criban en un proceso?",
+   "options": [
+    "Entre 30 y 80",
+    "Unos 5",
+    "Más de 500"
+   ]
+  },
+  {
+   "id": "consultor-seleccion-7",
+   "set": "b",
+   "section": "Responsabilidades",
+   "question": "Presentas la shortlist. ¿Qué añades a cada nombre?",
+   "options": [
+    "Por qué está esa persona",
+    "Su sueldo actual",
+    "Nada: el CV basta"
+   ]
+  },
+  {
+   "id": "consultor-seleccion-8",
+   "set": "b",
+   "section": "Tus primeros 90 días",
+   "question": "¿Cuándo empiezas a llevar procesos por tu cuenta, sin revisión?",
+   "options": [
+    "Entre los días 61 y 90",
+    "El primer día",
+    "Al cabo de un año"
+   ]
+  },
+  {
+   "id": "consultor-seleccion-9",
+   "set": "b",
+   "section": "Con quién trabajas",
+   "question": "¿De quién es tu equipo?",
+   "options": [
+    "De Javier Almeida",
+    "De Elena Vargas",
+    "De Roberto Díaz"
+   ]
+  },
+  {
+   "id": "consultor-seleccion-10",
+   "set": "b",
+   "section": "Qué no haces",
+   "question": "El cliente quiere que le garantices un plazo que no está en el contrato. ¿Se lo garantizas?",
+   "options": [
+    "No",
+    "Sí, para no perderlo",
+    "Sí, si estoy bastante seguro"
+   ]
+  }
+ ],
+ "sdr": [
+  {
+   "id": "sdr-1",
+   "set": "a",
+   "section": "Responsabilidades",
+   "question": "¿Cuál es el resultado de un buen contacto?",
+   "options": [
+    "Una reunión con un account manager",
+    "Una venta cerrada",
+    "Un candidato nuevo"
+   ]
+  },
+  {
+   "id": "sdr-2",
+   "set": "a",
+   "section": "Responsabilidades",
+   "question": "¿Dónde y cuándo anotas un contacto?",
+   "options": [
+    "En HubSpot, el mismo día",
+    "En una hoja propia, cada semana",
+    "En el ATS, al cerrar"
+   ]
+  },
+  {
+   "id": "sdr-3",
+   "set": "a",
+   "section": "Tus primeros 90 días",
+   "question": "¿Qué haces en los primeros 30 días?",
+   "options": [
+    "Escuchar llamadas y aprender a explicar las tres líneas",
+    "Llevar mi propia lista de empresas",
+    "Cerrar mi primera venta"
+   ]
+  },
+  {
+   "id": "sdr-4",
+   "set": "a",
+   "section": "Con quién trabajas",
+   "question": "¿Quién sigue con el cliente después de la reunión que consigues?",
+   "options": [
+    "Un account manager",
+    "Yo",
+    "Un consultor de selección"
+   ]
+  },
+  {
+   "id": "sdr-5",
+   "set": "a",
+   "section": "Qué no haces",
+   "question": "Una empresa te pide precio en la primera llamada. ¿Se lo das?",
+   "options": [
+    "No, lo da el account manager",
+    "Sí, uno aproximado",
+    "Sí, el más bajo"
+   ]
+  },
+  {
+   "id": "sdr-6",
+   "set": "b",
+   "section": "Responsabilidades",
+   "question": "¿Qué líneas de negocio ofreces?",
+   "options": [
+    "Cualquiera de las tres",
+    "Solo selección",
+    "Solo la que me asignen el primer día"
+   ]
+  },
+  {
+   "id": "sdr-7",
+   "set": "b",
+   "section": "Responsabilidades",
+   "question": "Después del primer contacto no te responden. ¿Qué forma parte de tu trabajo?",
+   "options": [
+    "Hacer seguimiento",
+    "Borrar el contacto",
+    "Pasarlo a Soporte"
+   ]
+  },
+  {
+   "id": "sdr-8",
+   "set": "b",
+   "section": "Tus primeros 90 días",
+   "question": "¿Cuándo llevas tu propia lista de empresas?",
+   "options": [
+    "Entre los días 61 y 90",
+    "Desde el primer día",
+    "Nunca"
+   ]
+  },
+  {
+   "id": "sdr-9",
+   "set": "b",
+   "section": "Con quién trabajas",
+   "question": "¿Cuántos SDR hay en Ventas?",
+   "options": [
+    "12",
+    "6",
+    "40"
+   ]
+  },
+  {
+   "id": "sdr-10",
+   "set": "b",
+   "section": "Qué no haces",
+   "question": "¿Contactas con candidatos?",
+   "options": [
+    "No",
+    "Sí, si me los recomiendan",
+    "Sí, los viernes"
+   ]
+  }
+ ],
+ "agente-soporte": [
+  {
+   "id": "agente-soporte-1",
+   "set": "a",
+   "section": "Responsabilidades",
+   "question": "¿En nombre de quién atiendes?",
+   "options": [
+    "De la empresa cliente",
+    "De Nexova",
+    "Del candidato"
+   ]
+  },
+  {
+   "id": "agente-soporte-2",
+   "set": "a",
+   "section": "Responsabilidades",
+   "question": "No sabes resolver una incidencia. ¿Qué haces?",
+   "options": [
+    "Escalarla a mi supervisor",
+    "Cerrarla",
+    "Pedir al cliente que llame otro día"
+   ]
+  },
+  {
+   "id": "agente-soporte-3",
+   "set": "a",
+   "section": "Tus primeros 90 días",
+   "question": "¿Cómo atiendes en los primeros 30 días?",
+   "options": [
+    "Con un compañero al lado",
+    "Solo y en los tres canales",
+    "No atiendo"
+   ]
+  },
+  {
+   "id": "agente-soporte-4",
+   "set": "a",
+   "section": "Con quién trabajas",
+   "question": "¿De quién es tu equipo?",
+   "options": [
+    "De Roberto Díaz",
+    "De Javier Almeida",
+    "De Carmen Ruiz"
+   ]
+  },
+  {
+   "id": "agente-soporte-5",
+   "set": "a",
+   "section": "Qué no haces",
+   "question": "Un usuario te pide una compensación. ¿Se la prometes?",
+   "options": [
+    "No, la decide la empresa cliente",
+    "Sí, si tiene razón",
+    "Sí, si es pequeña"
+   ]
+  },
+  {
+   "id": "agente-soporte-6",
+   "set": "b",
+   "section": "Responsabilidades",
+   "question": "¿Por qué canales atiendes?",
+   "options": [
+    "Teléfono, email y chat",
+    "Solo teléfono",
+    "Slack y redes sociales"
+   ]
+  },
+  {
+   "id": "agente-soporte-7",
+   "set": "b",
+   "section": "Responsabilidades",
+   "question": "¿En qué plazo tienes que resolver?",
+   "options": [
+    "24 horas",
+    "72 horas",
+    "No hay plazo"
+   ]
+  },
+  {
+   "id": "agente-soporte-8",
+   "set": "b",
+   "section": "Tus primeros 90 días",
+   "question": "¿Cuándo atiendes los tres canales?",
+   "options": [
+    "Entre los días 61 y 90",
+    "El primer día",
+    "Al cabo de un año"
+   ]
+  },
+  {
+   "id": "agente-soporte-9",
+   "set": "b",
+   "section": "Con quién trabajas",
+   "question": "¿Quién te ayuda con los casos difíciles?",
+   "options": [
+    "Mi supervisor",
+    "Ventas",
+    "El candidato"
+   ]
+  },
+  {
+   "id": "agente-soporte-10",
+   "set": "b",
+   "section": "Qué no haces",
+   "question": "¿Cuándo das por cerrada una incidencia?",
+   "options": [
+    "Cuando he comprobado que está resuelta",
+    "Cuando la he contestado",
+    "Al acabar mi turno"
+   ]
+  }
+ ]
+}

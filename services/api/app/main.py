@@ -10,6 +10,7 @@ from app.config import settings
 from app.database import create_db_and_tables
 from app.deps import limit_writes
 from app.errors import register_error_handlers
+from app.onboarding.service import start_monitor
 from app.routers import (
     access,
     agent,
@@ -23,6 +24,7 @@ from app.routers import (
     knowledge,
     memory,
     oauth,
+    onboarding,
     profiles,
     rfp,
     rfp_approvals,
@@ -43,7 +45,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # Roles y departamentos del BRIEFING, y migración de los usuarios de antes
     ensure_access_data()
     fail_interrupted()
+    onboarding_monitor = start_monitor()
     yield
+    onboarding_monitor.set()
 
 
 app = FastAPI(title="Nexova API", version="0.1.0", lifespan=lifespan)
@@ -71,7 +75,7 @@ app.include_router(agent.router)
 app.include_router(chat.router)
 # El resto del backoffice: un tope de escrituras por usuario
 for backoffice in (
-    memory, users, access, internal_reports, profiles, incidents, suppliers, inventory, rfp, rfp_approvals
+    onboarding, memory, users, access, internal_reports, profiles, incidents, suppliers, inventory, rfp, rfp_approvals
 ):
     app.include_router(backoffice.router, dependencies=[Depends(limit_writes)])
 

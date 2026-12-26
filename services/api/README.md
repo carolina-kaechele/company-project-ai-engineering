@@ -47,6 +47,7 @@ uv run pytest            # o: .venv/Scripts/python -m pytest
 | POST   | `/rfp/uploads`                  | Sube una RFP en PDF. `GET /rfp/tickets/{id}`, `/runs` y `POST /retry`. Ver `data/pipelines/rfp_intake/README.md` |
 | GET    | `/rfp/tickets/{id}/document`     | Propuesta final. `POST /rfp/tickets/{id}/sections/{departamento}/reopen` reabre una sección rechazada |
 | GET    | `/rfp-approvals`                | Secciones por aprobar de tu departamento (supervisor). `POST /{id}/{departamento}` decide |
+| GET    | `/onboarding`                   | Incorporaciones que te tocan. `/onboarding/me`, la tuya. Ver `docs/agent/onboarding.md` |
 | POST   | `/oauth/token`                  | Tokens del servidor MCP. Ver `mcps/company-tools/README.md` |
 | *      | `/candidates/...`               | Portal de candidatos y LinkedIn. Ver `docs/security/federated-auth.md` |
 | GET    | `/audit`, `/audit/verify`       | Registro de auditoría. Ver `docs/security/audit-log.md` |
