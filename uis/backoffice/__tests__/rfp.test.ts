@@ -19,15 +19,7 @@ Object.assign(globalThis, {
 
 import type { RfpTicket } from "@/lib/rfp";
 
-const ticket = (n: number): RfpTicket => ({
-  ticket_id: `tkt_000${n}`,
-  rfp_id: `rfp_000${n}`,
-  client_name: `Cliente ${n}`,
-  client_hq: "Miami",
-  services_requested: ["soporte"],
-  status: "analyzing",
-  created_at: "2026-12-25T10:00:00Z",
-});
+const ticket = (n: number) => ({ ticket_id: `tkt_000${n}`, client_name: `Cliente ${n}`, status: "analyzing" });
 const frame = (n: number) =>
   `id: ${n}\nevent: rfp_ticket_created\ndata: ${JSON.stringify(ticket(n))}\n\n`;
 
@@ -71,18 +63,19 @@ test("tras una caída reintenta con backoff, envía Last-Event-ID y no duplica t
       res.write(`: keep-alive\n\n${frame(1)}${frame(2)}${frame(3)}`);
     }
   };
-  let tickets: RfpTicket[] = [];
+  // Como en RfpTickets: los avisos se guardan por ticket_id
+  const unseen = new Set<string>();
   const statuses: string[] = [];
   const attempts: number[] = [];
   const stop = sse.connectSse("/rfp/events", {
-    onMessage: (m) => (tickets = rfp.mergeTickets(tickets, [JSON.parse(m.data)])),
+    onMessage: (m) => unseen.add(JSON.parse(m.data).ticket_id),
     onStatus: (s) => statuses.push(s),
     delay: (attempt) => attempts.push(attempt) && 1,
   });
-  await until(() => tickets.length === 3);
+  await until(() => unseen.size === 3);
   stop();
 
-  expect(tickets.map((t) => t.ticket_id)).toEqual(["tkt_0003", "tkt_0002", "tkt_0001"]);
+  expect([...unseen]).toEqual(["tkt_0001", "tkt_0002", "tkt_0003"]);
   expect(attempts).toEqual([0, 1, 2]);
   expect(statuses).toEqual(["connecting", "open", "reconnecting", "reconnecting", "reconnecting", "open"]);
   expect(requests.map((h) => h["last-event-id"])).toEqual([undefined, "1", "1", "1"]);
@@ -131,4 +124,13 @@ test("un evento partido en varios trozos se entrega entero", async () => {
   const messages = [];
   for await (const m of sse.readSse(body)) messages.push(m);
   expect(messages).toEqual([{ id: "1", event: "rfp_ticket_created", data: JSON.stringify(ticket(1)) }]);
+});
+
+test("solo se vuelve a preguntar por los tickets con agentes trabajando", () => {
+  const base = { status: "analizando", failed: false, file_name: "a.pdf" } as RfpTicket;
+  expect(rfp.isRunning(base)).toBe(true);
+  expect(rfp.isRunning({ ...base, failed: true })).toBe(false);
+  expect(rfp.isRunning({ ...base, file_name: null })).toBe(false); // registrado a mano, sin PDF
+  expect(rfp.isRunning({ ...base, status: "analisis_completo" })).toBe(false);
+  expect(rfp.statusText({ ...base, failed: true })).toBe("Análisis fallido");
 });

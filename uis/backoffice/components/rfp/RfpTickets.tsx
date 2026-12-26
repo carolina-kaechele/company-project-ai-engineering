@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 
+import { useRfpPolling } from "@/components/rfp/useRfpPolling";
 import { errorMessage } from "@/lib/account";
 import {
   DEPARTMENT_LABELS,
   HQ_LABELS,
-  RFP_STATUS_LABELS,
+  clientText,
+  isRunning,
   listRfpTickets,
-  mergeTickets,
+  statusText,
   subscribeToRfpTickets,
   type RfpTicket,
 } from "@/lib/rfp";
@@ -27,34 +30,35 @@ export function RfpTickets() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    let listed = false;
-    const stop = subscribeToRfpTickets(
-      (ticket) => {
-        setTickets((current) => mergeTickets(current, [ticket]));
-        setUnseen((current) => new Set(current).add(ticket.ticket_id));
-      },
-      (status) => {
-        setConnection(status);
-        // El listado se pide con el stream ya abierto: así no queda un hueco entre los dos.
-        // Solo una vez; al reconectar, el servidor reenvía lo perdido (Last-Event-ID)
-        if (status !== "open" || listed) return;
-        listed = true;
-        listRfpTickets()
-          .then((list) => active && setTickets((current) => mergeTickets(current, list)))
-          .catch((e) => {
-            listed = false;
-            if (active) setError(errorMessage(e));
-          })
-          .finally(() => active && setLoading(false));
-      },
-    );
-    return () => {
-      active = false;
-      stop();
-    };
-  }, []);
+  const load = useCallback(
+    () =>
+      listRfpTickets()
+        .then((list) => {
+          setTickets(list);
+          setError("");
+        })
+        .catch((e) => setError(errorMessage(e)))
+        .finally(() => setLoading(false)),
+    [],
+  );
+
+  useEffect(
+    () =>
+      subscribeToRfpTickets(
+        ({ ticket_id }) => {
+          setUnseen((current) => new Set(current).add(ticket_id));
+          void load();
+        },
+        (status) => {
+          setConnection(status);
+          // El listado se pide con el stream ya abierto: así no queda un hueco entre los dos.
+          // Al reconectar, también: algún ticket puede haber cambiado de estado
+          if (status === "open") void load();
+        },
+      ),
+    [load],
+  );
+  useRfpPolling(tickets.some(isRunning), load);
 
   const { text, dot } = CONNECTION[connection];
   return (
@@ -107,7 +111,12 @@ export function RfpTickets() {
               >
                 <div>
                   <p className="font-semibold text-[#001D4A]">
-                    {ticket.client_name}
+                    <Link
+                      href={`/rfp/${ticket.ticket_id}`}
+                      className="underline focus:ring-2 focus:ring-[#ECA400] focus:outline-hidden"
+                    >
+                      {clientText(ticket)}
+                    </Link>
                     {isNew && (
                       <span className="ml-2 rounded-sm bg-[#ECA400] px-1.5 py-0.5 text-xs font-bold text-[#001D4A]">
                         Nueva
@@ -115,13 +124,17 @@ export function RfpTickets() {
                     )}
                   </p>
                   <p className="text-sm text-slate-600">
-                    {HQ_LABELS[ticket.client_hq] ?? ticket.client_hq} ·{" "}
-                    {ticket.services_requested.map((s) => DEPARTMENT_LABELS[s] ?? s).join(", ")}
+                    {[
+                      ticket.client_hq && HQ_LABELS[ticket.client_hq],
+                      ticket.services_requested.map((s) => DEPARTMENT_LABELS[s] ?? s).join(", "),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 </div>
                 <div className="text-sm text-slate-600 sm:text-right">
                   <p className="font-medium text-slate-800">
-                    {RFP_STATUS_LABELS[ticket.status] ?? ticket.status}
+                    {statusText(ticket)}
                   </p>
                   <p>
                     {ticket.ticket_id} ·{" "}

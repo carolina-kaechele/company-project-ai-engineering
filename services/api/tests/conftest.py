@@ -15,10 +15,11 @@ from tinydb.storages import MemoryStorage
 
 # Valor fijo para que los tests no dependan de services/api/.env
 os.environ["SECRET_KEY"] = "test-secret-key-solo-para-tests-0001"
-# Inventario: SQLite en memoria en lugar de Supabase (los tests nunca tocan la BD real).
+# Inventario: SQLite temporal en lugar de Supabase (los tests nunca tocan la BD real).
 # TEST_DATABASE_URL permite pasarlos contra un PostgreSQL local de pruebas; nunca se
 # usa el DATABASE_URL de .env (drop_all borra las tablas al acabar cada test)
-os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "sqlite://")
+_sqlite = Path(tempfile.mkdtemp(prefix="nexova-db-")) / "tests.db"
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", f"sqlite:///{_sqlite}")
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 # scripts/ no es un paquete instalado: se importa desde su carpeta

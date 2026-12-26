@@ -2,7 +2,9 @@
 
 Cuando se registra un ticket de RFP, el dashboard lo muestra solo.
 
-> **Base mínima.** El sistema multiagente de RFP (Hito 9) no está en este monorepo. Aquí solo hay lo que la notificación necesita: las tablas `rfp` y `rfp_ticket` en Supabase, el alta (`POST /rfp/tickets`) y el listado. Usan los nombres del BRIEFING para que el Hito 9 pueda apoyarse en ellas. No hay llamadas a modelos ni agentes.
+> **Cuándo se avisa.** Cuando el [flujo de RFP](../../data/pipelines/rfp_intake/README.md) confirma que el PDF es una RFP y sabe de quién es. Lo que se descarta no avisa. `POST /rfp/tickets` registra una a mano, sin PDF, para probar el aviso.
+>
+> El evento usa los estados en inglés de su BRIEFING (`analyzing`); el ticket, los del Hito 9 (`analizando`).
 
 ## El stream
 
@@ -24,9 +26,9 @@ data: {"ticket_id":"tkt_0341","rfp_id":"rfp_0127","client_name":"NubeSoft","clie
 | Detecta la caída: corte, evento `offline` o 45 s sin recibir nada | `uis/backoffice/lib/sse.ts` |
 | Reintenta a 1, 2, 4, 8, 16 y 30 s (±20 %), o al instante si vuelve la red | `backoffDelay()` |
 | Envía `Last-Event-ID`; el servidor reenvía desde Supabase los tickets posteriores (máx. 100) | `ticket_stream()` en `services/api/app/routers/rfp.py` |
-| Une por `ticket_id`: un ticket repetido no se pinta dos veces | `mergeTickets()` en `lib/rfp.ts` |
+| Guarda los avisos por `ticket_id` y pide el listado: un ticket repetido no se pinta dos veces | `components/rfp/RfpTickets.tsx` |
 
-El id del evento es el `id` del ticket en la base de datos, así que la recuperación funciona aunque la API se haya reiniciado.
+El id del evento es `rfp_ticket.event_seq`, el orden en que se avisó, así que la recuperación funciona aunque la API se haya reiniciado.
 
 ## Probarlo
 
@@ -38,7 +40,7 @@ curl -X POST localhost:8000/rfp/tickets -H "Authorization: Bearer $TOKEN" -H "Co
   -d '{"client_name":"NubeSoft","client_hq":"Miami","services_requested":["soporte"]}'
 ```
 
-O en el backoffice: abre Inicio en una pestaña y registra una solicitud en **Solicitudes RFP** desde otra.
+O en el backoffice: abre Inicio en una pestaña y sube una RFP en **Solicitudes RFP** desde otra.
 
 | Prueba | Archivo |
 |---|---|

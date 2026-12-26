@@ -1,10 +1,12 @@
-"""Router de tickets de RFP y su stream de notificaciones (SSE)."""
+"""Router de RFP: subir el PDF, consultar el ticket y el stream de avisos (SSE).
+
+Los agentes están en data/pipelines/rfp_intake: aquí solo se lanzan y se consulta el resultado."""
 import asyncio
 import time
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session
@@ -15,7 +17,7 @@ from app.auditing import Auditor, get_auditor
 from app.database import get_db
 from app.deps import oauth2_scheme, token_expiry
 from app.permissions import require_in
-from app.rfp_models import RfpTicketCreate, RfpTicketEvent
+from app.rfp_models import NodeRunRead, RfpTicketCreate, RfpTicketEvent, TicketDetail, TicketSummary
 from app.services import rfp
 from app.services.pubsub import SubscriberTooSlow, pubsub
 
@@ -29,24 +31,67 @@ EVENT_NAME = "rfp_ticket_created"
 KEEPALIVE_SECONDS = 15.0
 
 
+MAX_PDF = 10 * 1024 * 1024
+NOT_FOUND = "Esa solicitud no existe"
+
+
+@router.post("/uploads", response_model=TicketSummary, status_code=202)
+def upload_rfp(file: UploadFile = File(...), auditor: Auditor = Depends(get_auditor)) -> TicketSummary:
+    """Recibe la RFP en PDF. Responde al momento con el ticket en `analizando`; el análisis sigue
+    en segundo plano y se consulta en GET /rfp/tickets/{ticket_id}."""
+    if (file.size or 0) > MAX_PDF:
+        raise HTTPException(status_code=413, detail="El PDF supera el tamaño máximo de 10 MB.")
+    content = file.file.read()
+    # Por su contenido, no por el nombre ni por lo que diga el navegador
+    if not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=415, detail="El fichero tiene que ser un PDF.")
+    ticket = rfp.upload(content, file.filename or "rfp.pdf")
+    auditor.record("rfp_ticket.created", "rfp_ticket", ticket.ticket_id, department_id=RFP_DEPARTMENT)
+    return ticket
+
+
 @router.post("/tickets", response_model=RfpTicketEvent, status_code=201)
 def create_ticket(
     data: RfpTicketCreate,
     session: Session = Depends(get_db),
     auditor: Auditor = Depends(get_auditor),
 ) -> RfpTicketEvent:
-    """Registra una RFP válida: nace en `analyzing` y se notifica a los dashboards abiertos."""
+    """Registra a mano una RFP sin PDF: se avisa a los dashboards abiertos y no se analiza."""
     ticket = rfp.create_ticket(session, data)
     auditor.record("rfp_ticket.created", "rfp_ticket", ticket.ticket_id, department_id=RFP_DEPARTMENT)
     return ticket
 
 
-@router.get("/tickets", response_model=list[RfpTicketEvent])
+@router.get("/tickets", response_model=list[TicketSummary])
 def list_tickets(
     limit: Annotated[int, Query(ge=1, le=100)] = 20, session: Session = Depends(get_db)
-) -> list[RfpTicketEvent]:
+) -> list[TicketSummary]:
     """Los más recientes primero."""
     return rfp.list_tickets(session, limit)
+
+
+@router.get("/tickets/{ticket_id}", response_model=TicketDetail)
+def read_ticket(ticket_id: str, session: Session = Depends(get_db)) -> TicketDetail:
+    """Lo que Ventas necesita saber sin abrir el PDF: qué pide el cliente y qué pedir a quién."""
+    found = rfp.read_ticket(session, ticket_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    return found
+
+
+@router.get("/tickets/{ticket_id}/runs", response_model=list[NodeRunRead])
+def read_runs(ticket_id: str, session: Session = Depends(get_db)) -> list[NodeRunRead]:
+    """Qué agente hizo qué, con qué entrada y salida, y en qué orden."""
+    return rfp.list_runs(session, ticket_id)
+
+
+@router.post("/tickets/{ticket_id}/retry", status_code=202)
+def retry_ticket(ticket_id: str, auditor: Auditor = Depends(get_auditor)) -> dict:
+    """Vuelve a analizar una RFP cuyo análisis falló."""
+    if not rfp.retry(ticket_id):
+        raise HTTPException(status_code=409, detail="Esta solicitud no tiene un análisis fallido")
+    auditor.record("rfp_ticket.retried", "rfp_ticket", ticket_id, department_id=RFP_DEPARTMENT)
+    return {"ticket_id": ticket_id}
 
 
 def sse_frame(event_id: int, event: RfpTicketEvent) -> str:
@@ -56,7 +101,7 @@ def sse_frame(event_id: int, event: RfpTicketEvent) -> str:
 def _missed(last_event_id: int | None) -> tuple[int, list[tuple[int, RfpTicketEvent]]]:
     with Session(database.engine) as session:
         if last_event_id is None:
-            return rfp.last_ticket_id(session), []
+            return rfp.last_event_id(session), []
         return last_event_id, rfp.tickets_after(session, last_event_id)
 
 

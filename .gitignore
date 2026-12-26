@@ -12,6 +12,8 @@ __pycache__/
 *.egg-info/
 scripts/results.csv
 services/api/data/
+# PDF que suben los clientes: datos de terceros
+data/raw/rfp/
 .coverage
 
 # Qdrant en modo embebido (QDRANT_PATH) para desarrollo sin Docker

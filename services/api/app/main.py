@@ -29,6 +29,7 @@ from app.routers import (
     users,
 )
 from app.services.access import ensure_access_data
+from app.services.rfp import fail_interrupted
 
 
 @asynccontextmanager
@@ -40,6 +41,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     get_graph()
     # Roles y departamentos del BRIEFING, y migración de los usuarios de antes
     ensure_access_data()
+    fail_interrupted()
     yield
 
 

@@ -24,22 +24,35 @@ attrs==26.1.0
     #   referencing
 bcrypt==5.0.0
     # via libpass
+beautifulsoup4==4.15.0
+    # via
+    #   markdownify
+    #   markitdown
 certifi==2026.10.23
     # via
     #   httpcore
     #   httpx
     #   langchain-core
+    #   markitdown
     #   requests
 cffi==2.1.1 ; platform_python_implementation != 'PyPy'
     # via cryptography
 charset-normalizer==3.5.2
-    # via requests
+    # via
+    #   markitdown
+    #   pdfminer-six
+    #   requests
 click==8.5.0
-    # via uvicorn
+    # via
+    #   magika
+    #   uvicorn
 cryptography==50.0.2
     # via
+    #   pdfminer-six
     #   pyjwt
     #   python-jose
+defusedxml==0.7.1
+    # via markitdown
 distro==1.9.0
     # via langsmith
 dnspython==2.9.2
@@ -50,6 +63,8 @@ email-validator==2.3.0
     # via nexova-api
 fastapi==0.143.3
     # via nexova-api
+flatbuffers==26.12.11
+    # via onnxruntime
 grpcio==1.86.0
     # via qdrant-client
 h11==0.16.0
@@ -131,6 +146,12 @@ langsmith==0.18.3
     # via langchain-core
 libpass==1.9.4
     # via nexova-api
+magika==1.0.3
+    # via markitdown
+markdownify==1.2.4
+    # via markitdown
+markitdown==0.1.10
+    # via nexova-api
 mcp==1.30.0
     # via
     #   langchain-mcp-adapters
@@ -141,9 +162,15 @@ meteorjson==3.13.0
     #   langgraph-sdk
     #   langsmith
 numpy==2.4.6 ; python_full_version < '3.12'
-    # via qdrant-client
+    # via
+    #   onnxruntime
+    #   qdrant-client
 numpy==2.5.5 ; python_full_version >= '3.12'
-    # via qdrant-client
+    # via
+    #   onnxruntime
+    #   qdrant-client
+onnxruntime==1.32.0
+    # via magika
 openai==3.63.0
     # via nexova-api
 opentelemetry-api==1.46.2
@@ -154,10 +181,21 @@ packaging==26.3
     # via
     #   langchain-core
     #   langsmith
+    #   onnxruntime
+pdfminer-six==20260107
+    # via
+    #   markitdown
+    #   pdfplumber
+pdfplumber==0.11.11
+    # via markitdown
+pillow==13.0.0
+    # via pdfplumber
 portalocker==4.4.2
     # via qdrant-client
 protobuf==7.36.2
-    # via qdrant-client
+    # via
+    #   onnxruntime
+    #   qdrant-client
 psycopg2-binary==2.9.13
     # via nexova-api
 pyasn1==0.6.5
@@ -185,6 +223,8 @@ pydantic-settings==2.16.1
     #   nexova-api
 pyjwt==2.15.1
     # via mcp
+pypdfium2==5.16.0
+    # via pdfplumber
 python-dotenv==1.2.4
     # via
     #   nexova-api
@@ -208,6 +248,7 @@ referencing==0.37.0
 requests==2.34.2
     # via
     #   langsmith
+    #   markitdown
     #   requests-toolbelt
     #   resend
 requests-toolbelt==1.0.0
@@ -230,6 +271,10 @@ sniffio==1.3.1
     # via
     #   langsmith
     #   openai
+soupsieve==2.10 ; python_full_version < '3.11.5'
+    # via beautifulsoup4
+soupsieve==4.1.6 ; python_full_version >= '3.11.5'
+    # via beautifulsoup4
 sqlalchemy==2.1.8
     # via sqlmodel
 sqlite-vec==0.1.9
@@ -254,6 +299,7 @@ truststore==0.10.5 ; sys_platform != 'emscripten'
 typing-extensions==4.16.0
     # via
     #   anyio
+    #   beautifulsoup4
     #   fastapi
     #   grpcio
     #   httpx2
