@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:3001"
     RESET_TOKEN_EXPIRE_MINUTES: int = 30
 
+    # Quiénes aprueban un mensaje a un proveedor (BRIEFING de supplier-contracts): Javier Almeida, y
+    # Laura Mendoza si el contrato pasa de 150.000 EUR al año. Son personas, no un rol
+    OPERATIONS_APPROVER_EMAIL: str = "javier.almeida@nexova.example"
+    CEO_EMAIL: str = "laura.mendoza@nexova.example"
+
     # Candidatos: entrar con LinkedIn. Sin estas dos claves el botón responde "no disponible"
     LINKEDIN_CLIENT_ID: str | None = None
     LINKEDIN_CLIENT_SECRET: str | None = None

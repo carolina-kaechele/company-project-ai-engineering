@@ -54,6 +54,11 @@ export function Sidebar() {
                 <NavLink href="/proveedores">Directorio de proveedores</NavLink>
               </li>
             </Can>
+            <Can capability="update" department="talent_selection">
+              <li>
+                <NavLink href="/contratos">Precios y contratos</NavLink>
+              </li>
+            </Can>
             <li>
               <NavLink href="/inventory/products">Stock de activos</NavLink>
             </li>
