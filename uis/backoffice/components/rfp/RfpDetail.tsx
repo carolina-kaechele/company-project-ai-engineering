@@ -1,22 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 
+import { Can } from "@/components/MeProvider";
+import { RfpDocument } from "@/components/rfp/RfpDocument";
+import { Fact, List, Notice, button, card, field } from "@/components/rfp/ui";
 import { useRfpPolling } from "@/components/rfp/useRfpPolling";
 import { errorMessage } from "@/lib/account";
 import {
   DEPARTMENT_LABELS,
   HQ_LABELS,
   clientText,
+  formatDeadline,
   getRfpTicket,
+  reopenRfpSection,
   retryRfpTicket,
   problems,
   statusText,
   type RfpDetail as Detail,
   type RfpSection,
 } from "@/lib/rfp";
-
-const card = "rounded-lg border border-slate-200 bg-white p-5 shadow-sm";
 
 export function RfpDetail({ ticketId }: { ticketId: string }) {
   const [ticket, setTicket] = useState<Detail | null>(null);
@@ -80,6 +83,13 @@ export function RfpDetail({ ticketId }: { ticketId: string }) {
         <Notice tone="warning">No es una RFP: {ticket.status_reason}</Notice>
       )}
 
+      {ticket.conflicts.map((conflict) => (
+        <Notice key={conflict.trigger_id} tone="warning">
+          {conflict.message}. Hasta que se corrija no hay propuesta final. Lo arbitra {conflict.arbiter}.
+        </Notice>
+      ))}
+      {ticket.status === "terminado" && <RfpDocument ticketId={ticketId} />}
+
       {ticket.summary && (
         <section aria-labelledby="resumen" className={card}>
           <h2 id="resumen" className="text-lg font-semibold text-[#27476E]">
@@ -89,7 +99,7 @@ export function RfpDetail({ ticketId }: { ticketId: string }) {
           <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
             <Fact term="Sede del cliente">{ticket.client_hq && HQ_LABELS[ticket.client_hq]}</Fact>
             <Fact term="Fecha límite">
-              {ticket.deadline && new Date(`${ticket.deadline}T00:00:00`).toLocaleDateString("es-ES", { dateStyle: "long" })}
+              {ticket.deadline && formatDeadline(ticket.deadline)}
             </Fact>
             <Fact term="Presupuesto">{ticket.budget_range}</Fact>
             <Fact term="Documento">
@@ -122,6 +132,7 @@ export function RfpDetail({ ticketId }: { ticketId: string }) {
             </div>
           )}
           <Draft section={section} />
+          <Approval ticketId={ticketId} section={section} onChange={load} />
         </section>
       ))}
 
@@ -167,35 +178,68 @@ function Draft({ section }: { section: RfpSection }) {
   );
 }
 
-function List({ title, items }: { title: string; items: string[] }) {
-  if (items.length === 0) return null;
-  return (
-    <div className="mt-3 first:mt-0">
-      <h3 className="font-semibold text-slate-800">{title}</h3>
-      <ul className="mt-1 list-disc space-y-1 pl-5 text-slate-800">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+// En qué punto está la firma de esta sección
+function Approval({
+  ticketId,
+  section,
+  onChange,
+}: {
+  ticketId: string;
+  section: RfpSection;
+  onChange: () => Promise<unknown>;
+}) {
+  const [comment, setComment] = useState("");
+  const [error, setError] = useState("");
+  const { approval_status: status, department_id: id } = section;
+  if (!status) return null;
 
-function Fact({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-slate-600">{term}</dt>
-      <dd className="font-medium text-slate-900">{children || "No lo dice"}</dd>
-    </div>
-  );
-}
+  async function reopen(event: React.FormEvent) {
+    event.preventDefault();
+    try {
+      await reopenRfpSection(ticketId, id, comment.trim());
+      setComment("");
+      setError("");
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+    await onChange();
+  }
 
-function Notice({ tone, children }: { tone: "error" | "warning"; children: ReactNode }) {
-  const colors =
-    tone === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-amber-200 bg-amber-50 text-amber-900";
   return (
-    <div role="alert" className={`rounded-lg border p-4 ${colors}`}>
-      {children}
+    <div className="mt-5 border-t border-slate-200 pt-4">
+      <p className="font-semibold text-slate-800">
+        {status === "pending" && `Pendiente de que la apruebe ${section.contact}`}
+        {status === "deciding" && "Aplicando la decisión…"}
+        {status === "approved" && `Aprobada por ${section.approver}`}
+        {status === "rejected" && `Rechazada por ${section.approver}`}
+      </p>
+      {section.review_message && <p className="mt-1 text-slate-700">{section.review_message}</p>}
+      {status === "rejected" && (
+        <Can capability="update" fallback={<p className="mt-2 text-slate-600">La reabre un supervisor de Ventas.</p>}>
+          <form onSubmit={reopen} className="mt-3 space-y-2">
+            <label htmlFor={`reabrir-${id}`} className="block font-medium text-slate-800">
+              Qué ha cambiado para volver a pedirla
+            </label>
+            <textarea
+              id={`reabrir-${id}`}
+              required
+              maxLength={1000}
+              rows={2}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              className={field}
+            />
+            <button type="submit" disabled={!comment.trim()} className={button.secondary}>
+              Volver a pedir la aprobación
+            </button>
+          </form>
+        </Can>
+      )}
+      {error && (
+        <div className="mt-2">
+          <Notice tone="error">{error}</Notice>
+        </div>
+      )}
     </div>
   );
 }

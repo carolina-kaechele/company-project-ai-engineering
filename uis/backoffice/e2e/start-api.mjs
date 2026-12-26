@@ -64,6 +64,8 @@ const admin = spawnSync(
       "create_user(UserCreate(email='e2e-admin@example.com', password='Password123'), role=Role.ADMIN, department=Department.TECHNOLOGY)",
       "ensure_access_data()",
       "create_user(UserCreate(email='e2e-soporte@example.com', password='Password123'), department=Department.CUSTOMER_SUPPORT)",
+      "create_user(UserCreate(email='e2e-seleccion@example.com', password='Password123'), role=Role.SUPERVISOR, department=Department.TALENT_SELECTION)",
+      "create_user(UserCreate(email='e2e-formacion@example.com', password='Password123'), role=Role.SUPERVISOR, department=Department.CORPORATE_TRAINING)",
       `import sys; sys.path.insert(0, ${JSON.stringify(path.join(repoRoot, "scripts"))})`,
       `import local_mcp; local_mcp.register_server(${JSON.stringify(MCP_SECRET)})`,
       "create_user(UserCreate(email='e2e@example.com', password='Password123'), role=Role.ADMIN, department=Department.TECHNOLOGY)",

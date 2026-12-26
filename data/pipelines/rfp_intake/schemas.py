@@ -6,7 +6,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class Status(StrEnum):
@@ -149,7 +149,8 @@ class Draft(_Output):
     to_confirm: list[Text] = Field(default_factory=list, max_length=8)
     # seleccion: días hábiles desde la firma hasta cubrir los puestos
     time_to_close_business_days: int | None = Field(default=None, ge=0, le=1000)
-    # capacitacion: día hábil desde la firma en que empieza la formación
+    # capacitacion: día hábil desde la firma en que empieza la formación, si es para las personas
+    # que se van a contratar. Vacío si es para otras: entonces no depende de la búsqueda
     training_start_business_day: int | None = Field(default=None, ge=0, le=1000)
     # soporte
     response_sla_hours: int | None = Field(default=None, ge=0, le=1000)
@@ -201,3 +202,64 @@ class DraftedSection(BaseModel):
     iterations: int
     draft: Draft
     evaluation: EvaluationResult
+
+
+# --- Parte 3: aprobación y cierre ------------------------------------------------------------
+
+
+class ApprovalStatus(StrEnum):
+    PENDING = "pending"
+    # La decisión se está aplicando: puede haber que volver a redactar
+    DECIDING = "deciding"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class Decision(BaseModel):
+    """Lo que contesta el responsable de un departamento. Es lo único que entra al reanudar."""
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["approve", "request_changes", "reject"]
+    approver: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=320)]
+    comment: str | None = Field(default=None, max_length=1000)
+    # Solo con approve: el texto corregido a mano
+    edited_content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6000)] | None = None
+
+    # Los plazos corregidos, en días hábiles desde la firma. Son los que se comparan entre secciones
+    time_to_close_business_days: int | None = Field(default=None, ge=0, le=1000)
+    training_start_business_day: int | None = Field(default=None, ge=0, le=1000)
+
+    @model_validator(mode="after")
+    def _explained(self) -> "Decision":
+        if self.action != "approve" and not (self.comment or "").strip():
+            raise ValueError("Di qué hay que cambiar o por qué se rechaza")
+        if self.edited_content is not None and self.action != "approve":
+            raise ValueError("El texto corregido solo vale al aprobar")
+        return self
+
+
+class Conflict(BaseModel):
+    """Contradicción entre secciones. `trigger_id`, árbitro y regla son los del BRIEFING §7."""
+    trigger_id: Literal["ttc-vs-training-window", "support-sla-missing", "currency-mismatch"]
+    arbiter: str
+    message: str
+    # A quién se obliga a cambiar qué
+    changes: dict[DepartmentId, str]
+
+
+class SectionRecord(BaseModel):
+    """Una sección tal y como está guardada."""
+    department_id: DepartmentId
+    draft: Draft
+    evaluation: EvaluationResult
+    approval_status: ApprovalStatus | None = None
+    approver: str | None = None
+
+
+class FinalDocument(BaseModel):
+    ticket_id: str
+    client_name: str
+    currency: Currency | None
+    sections: list[dict]
+    # Para Ventas, antes de enviarla. No forma parte del texto
+    to_confirm: list[str]
+    markdown: str

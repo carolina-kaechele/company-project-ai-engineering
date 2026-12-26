@@ -79,6 +79,12 @@ INCIDENTS_DEPARTMENT = department_id(Department.CUSTOMER_SUPPORT)
 SUPPLIERS_DEPARTMENT = department_id(Department.HUMAN_RESOURCES)
 RFP_DEPARTMENT = department_id(Department.SALES)
 CANDIDATES_DEPARTMENT = department_id(Department.TALENT_SELECTION)
+# Quién aprueba cada sección de una propuesta: los nombres del BRIEFING de RFP → departamento
+RFP_REVIEW_DEPARTMENTS = {
+    "seleccion": department_id(Department.TALENT_SELECTION),
+    "capacitacion": department_id(Department.CORPORATE_TRAINING),
+    "soporte": department_id(Department.CUSTOMER_SUPPORT),
+}
 # Activos: según su categoría, así no hace falta una columna nueva en Supabase
 ASSET_DEPARTMENTS = {
     "hardware": department_id(Department.TECHNOLOGY),

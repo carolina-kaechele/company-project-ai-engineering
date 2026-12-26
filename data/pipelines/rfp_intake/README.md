@@ -1,6 +1,6 @@
 # Flujo de RFP
 
-Un cliente manda una petición de propuesta en PDF. El flujo dice si lo es de verdad, qué pide, a qué departamento le toca cada parte, y redacta y evalúa un primer borrador. Son grafos propios, separados del agente de soporte.
+Un cliente manda una petición de propuesta en PDF. El flujo dice si lo es de verdad, qué pide, a qué departamento le toca cada parte, redacta y evalúa un borrador, y lo convierte en propuesta cuando lo firma el responsable de cada departamento. Son grafos propios, separados del agente de soporte.
 
 ## Parte 1 · Recepción y reparto (`intake.py`)
 
@@ -57,9 +57,47 @@ Cada departamento activo tiene su generador y su propio ciclo, y todos van a la 
 
 **Los compromisos van también como datos** (`Draft`): moneda, plazo de cierre, inicio de la formación, SLA. Así se comprueban sin interpretar el texto, y la Parte 3 los compara entre departamentos.
 
+## Parte 3 · Aprobación y cierre (`approval.py`, `conflicts.py`)
+
+```mermaid
+flowchart LR
+  subgraph D["un hilo por departamento · rfp-{ticket_id}:{departamento}"]
+    O[open_review] --> W[/wait_for_human · interrupt/]
+    W -->|aprobar| A[approve]
+    W -->|pedir cambios| G[revise: generador de la Parte 2] --> O
+    W -->|rechazar| X[reject]
+    A -->|sin SLA o en otra moneda| O
+  end
+  subgraph C["cierre · rfp-{ticket_id}"]
+    F{detect_conflicts} -->|hay| B[arbitrate] --> F
+    F -->|todo firmado| Z[compile_document] --> T((terminado))
+  end
+  A --> F
+```
+
+- **Cada departamento tiene su hilo.** Su pausa no toca a los demás: B se aprueba con A todavía interrumpido.
+- **Los checkpoints están en disco** (`rfp-checkpoints.sqlite`, en la carpeta de datos). Si la API se reinicia, se sigue desde la pausa.
+- **Al reanudar** solo entra una `Decision` válida: aprobar, pedir cambios o rechazar. Lo demás se vuelve a preguntar. Un doble clic no decide dos veces.
+- **El documento final se junta sin modelo,** con el texto que se firmó, tal cual.
+
+| Conflicto (BRIEFING §7) | Se detecta con | Árbitro | Qué pasa |
+|---|---|---|---|
+| `ttc-vs-training-window` | `training_start_business_day` menor que `time_to_close_business_days` (15 como mínimo) | Marcos Ibáñez | Capacitación se reescribe con un inicio posterior |
+| `support-sla-missing` | `response_sla_hours` distinto de 24, o no está en el texto | Roberto Díaz | Soporte se reescribe. No se puede aprobar sin el SLA |
+| `currency-mismatch` | `currency` o un importe en la moneda que no toca | Marcos Ibáñez | Se reescribe en la de la sede. No se puede aprobar en otra |
+
+La regla se aplica en nombre del árbitro, sin esperar a que esté: el BRIEFING ya dice qué decide. Si cambia algo que estaba firmado, esa firma se anula y se vuelve a pedir.
+
+| Límite | Cuánto | Después |
+|---|---|---|
+| Cambios que pide una persona | 3 | Corrige el texto a mano |
+| Reescrituras del árbitro | 2 | El conflicto queda a la vista y no hay documento hasta corregirlo a mano |
+
+Aprueba un supervisor del departamento, en **Aprobar propuestas**. Solo ve lo suyo.
+
 ## Estados
 
-`analizando` → `analisis_completo` o `descartado` → `generando_borrador` → `en_evaluación` → si alguna sección se atasca, `needs_human_review`.
+`analizando` → `analisis_completo` o `descartado` → `generando_borrador` → `en_evaluación` → si alguna sección se atasca, `needs_human_review` → `esperando_aprobación` → `terminado`.
 
 Si algo falla, el ticket **conserva su estado**, con el motivo y un botón para reintentar. Sigue desde donde estaba: no repite el análisis ni las secciones que ya tenía. Lo mismo si la API se para a medias.
 
@@ -94,6 +132,12 @@ Cada fila de `department_section`: `draft_content` (`Draft`), `evaluation_result
 
 **¿Cómo sabe Ventas qué borrador es provisional?** Pone "Borrador provisional", cuántos intentos lleva, qué falla y quién tiene que revisarlo.
 
+**¿Qué pasa si un departamento rechaza?** Rechazar para la propuesta: no se manda sin esa parte. Un supervisor de Ventas la reabre diciendo qué ha cambiado. Para volver al generador está "Pedir cambios", que reescribe solo esa sección.
+
+**¿Qué ve quien aprueba?** Resumen, sede, fecha límite, lo que pide el cliente, el texto, lo que no pasa la evaluación y lo que queda por confirmar. Sin abrir la RFP.
+
+**¿Cómo se detectan los conflictos?** Con los datos de `Draft`, no leyendo el texto. Si alguien corrige el texto a mano, corrige también el plazo.
+
 **¿Por qué un hilo y no una cola?** Basta para decenas de RFP a la semana, y el ticket en la base de datos es la verdad. Con más volumen, la cola Celery del PR #28.
 
 **¿Por qué no `py-readability-metrics`?** Sus fórmulas son para inglés y descarga datos de internet la primera vez. Se usa la de Szigriszt-Pazos, que es la adaptada al español.
@@ -101,9 +145,11 @@ Cada fila de `department_section`: `draft_content` (`Draft`), `evaluation_result
 ## Probarlo
 
 ```bash
-uv run --project services/api python -m pytest tests/pipelines/test_rfp_intake.py tests/pipelines/test_rfp_drafting.py -v
+uv run --project services/api python -m pytest tests/pipelines/test_rfp_intake.py tests/pipelines/test_rfp_drafting.py tests/pipelines/test_rfp_approval.py -v
 uv run --project services/api python scripts/run_rfp.py tests/fixtures/rfp/nexova-request-1.pdf   # con el modelo real
 ```
+
+`test_e2e_del_pdf_al_documento_final_con_aprobaciones_simuladas` hace el recorrido entero, del PDF al documento, con aprobaciones simuladas.
 
 O en el backoffice, en **Solicitudes RFP**. Los tres PDF del BRIEFING están en `tests/fixtures/rfp/`:
 

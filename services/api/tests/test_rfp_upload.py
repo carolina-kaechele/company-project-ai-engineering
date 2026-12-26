@@ -21,7 +21,7 @@ def model():
     with offline():
         yield
         # Un análisis de otro test no puede seguir escribiendo en la BD del siguiente
-        for _ in range(2):  # el análisis encola la redacción
+        for _ in range(3):  # el análisis encola la redacción, y esta, la aprobación
             barrier = threading.Barrier(4)
             for job in [service._jobs.submit(barrier.wait) for _ in range(4)]:
                 job.result(timeout=30)
@@ -31,6 +31,12 @@ def model():
 def only_intake(monkeypatch):
     """Para los tests de la Parte 1: no se empieza a redactar."""
     monkeypatch.setattr(service, "start_drafting", lambda _ticket_id: None)
+
+
+@pytest.fixture
+def only_drafting(monkeypatch):
+    """Para los de la Parte 2: no se piden aprobaciones."""
+    monkeypatch.setattr(service, "start_approval", lambda _ticket_id: None)
 
 
 def upload(client, headers, number=1, **extra):
@@ -152,7 +158,7 @@ def drafted(ticket):
     return bool(ticket["sections"]) and all(s["section_status"] in ("passed", "needs_human_review") for s in ticket["sections"])
 
 
-def test_el_analisis_sigue_solo_hasta_el_borrador_evaluado(client, auth_headers):
+def test_el_analisis_sigue_solo_hasta_el_borrador_evaluado(client, auth_headers, only_drafting):
     ticket_id = upload(client, auth_headers, 2).json()["ticket_id"]
     ticket = wait(client, auth_headers, ticket_id, drafted)
     [section] = ticket["sections"]
@@ -165,7 +171,7 @@ def test_el_analisis_sigue_solo_hasta_el_borrador_evaluado(client, auth_headers)
     assert agents.count("generator_soporte") == 2 and agents.count("compliance_evaluator") == 2
 
 
-def test_lo_que_no_pasa_llega_a_una_persona_con_su_borrador(client, auth_headers, monkeypatch):
+def test_lo_que_no_pasa_llega_a_una_persona_con_su_borrador(client, auth_headers, only_drafting, monkeypatch):
     from data.eval import offline_rfp
 
     original = offline_rfp._draft
@@ -179,7 +185,7 @@ def test_lo_que_no_pasa_llega_a_una_persona_con_su_borrador(client, auth_headers
     assert training["section_status"] == "passed"
 
 
-def test_reintentar_la_redaccion_no_repite_lo_que_ya_estaba(client, auth_headers, monkeypatch):
+def test_reintentar_la_redaccion_no_repite_lo_que_ya_estaba(client, auth_headers, only_drafting, monkeypatch):
     from data.pipelines.rfp_intake import drafting
 
     original = drafting.ask_json
@@ -208,3 +214,98 @@ def test_el_nombre_de_otro_cliente_no_puede_salir(client, auth_headers, only_int
     second = upload(client, auth_headers, 2).json()["ticket_id"]
     wait(client, auth_headers, second)
     assert service.SqlStore().other_clients(second) == ["Vantex Retail Group, S.A."]
+
+
+# --- Parte 3 -------------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def team(login_as):
+    from app.access_catalog import Role
+
+    return {
+        "javier": login_as("javier@example.com", role=Role.SUPERVISOR, department=Department.TALENT_SELECTION),
+        "elena": login_as("elena@example.com", role=Role.SUPERVISOR, department=Department.CORPORATE_TRAINING),
+        "marcos": login_as("marcos@example.com", role=Role.SUPERVISOR, department=Department.SALES),
+        "becaria": login_as("becaria@example.com", department=Department.TALENT_SELECTION),
+    }
+
+
+def waiting(ticket):
+    return ticket["status"] == "esperando_aprobación" and not ticket["running"]
+
+
+def decide(client, headers, ticket_id, department, action="approve", **extra):
+    return client.post(f"/rfp-approvals/{ticket_id}/{department}", json={"action": action, **extra}, headers=headers)
+
+
+def test_de_punta_a_punta_con_cada_responsable(client, team):
+    """Ventas sube el PDF; firma Elena, después Javier; Ventas recoge la propuesta."""
+    ticket_id = upload(client, team["marcos"], 1).json()["ticket_id"]
+    wait(client, team["marcos"], ticket_id, waiting)
+    document = f"/rfp/tickets/{ticket_id}/document"
+
+    [mine] = client.get("/rfp-approvals", headers=team["elena"]).json()
+    assert (mine["ticket_id"], mine["section"]["department_id"]) == (ticket_id, "capacitacion")
+    assert decide(client, team["elena"], ticket_id, "capacitacion").status_code == 202
+    half = wait(client, team["marcos"], ticket_id, lambda t: t["sections"][1]["approval_status"] == "approved")
+    assert (half["status"], half["sections"][0]["approval_status"]) == ("esperando_aprobación", "pending")
+    assert client.get(document, headers=team["marcos"]).status_code == 404
+
+    decide(client, team["javier"], ticket_id, "seleccion")
+    done = wait(client, team["marcos"], ticket_id, lambda t: t["status"] == "terminado")
+    assert [s["approver"] for s in done["sections"]] == ["javier@example.com", "elena@example.com"]
+    final = client.get(document, headers=team["marcos"]).json()
+    assert final["currency"] == "EUR" and "Propuesta para Vantex" in final["markdown"]
+    assert client.get("/rfp-approvals", headers=team["elena"]).json() == []
+    audit = client.get("/audit", headers=team["javier"]).text
+    assert "rfp_section.approve" in audit
+
+
+def test_cada_uno_decide_solo_sobre_lo_suyo(client, team):
+    ticket_id = upload(client, team["marcos"], 1).json()["ticket_id"]
+    wait(client, team["marcos"], ticket_id, waiting)
+    assert decide(client, team["elena"], ticket_id, "seleccion").status_code == 403
+    assert decide(client, team["becaria"], ticket_id, "seleccion").status_code == 403
+    assert decide(client, team["marcos"], ticket_id, "seleccion").status_code == 403
+    assert client.get(f"/rfp/tickets/{ticket_id}", headers=team["elena"]).status_code == 403
+
+
+def test_una_decision_vale_una_vez_y_con_motivo(client, team):
+    ticket_id = upload(client, team["marcos"], 1).json()["ticket_id"]
+    wait(client, team["marcos"], ticket_id, waiting)
+    missing = decide(client, team["javier"], ticket_id, "seleccion", "reject")
+    assert (missing.status_code, missing.json()["detail"]) == (422, "Di qué hay que cambiar o por qué se rechaza")
+    assert decide(client, team["javier"], ticket_id, "seleccion").status_code == 202
+    assert decide(client, team["javier"], ticket_id, "seleccion").status_code == 409
+
+
+def test_pedir_cambios_rechazar_y_reabrir(client, team):
+    ticket_id = upload(client, team["marcos"], 1).json()["ticket_id"]
+    wait(client, team["marcos"], ticket_id, waiting)
+    decide(client, team["javier"], ticket_id, "seleccion", "request_changes", comment="Explica la terna")
+    wait(client, team["marcos"], ticket_id, waiting)
+    agents = [r["agent"] for r in client.get(f"/rfp/tickets/{ticket_id}/runs", headers=team["marcos"]).json()]
+    assert agents.count("generator_seleccion") == 2 and agents.count("generator_capacitacion") == 1
+
+    decide(client, team["javier"], ticket_id, "seleccion", "reject", comment="Sin equipo este mes")
+    rejected = wait(client, team["marcos"], ticket_id, lambda t: t["sections"][0]["approval_status"] == "rejected")
+    assert rejected["sections"][0]["review_message"] == "Sin equipo este mes"
+
+    url = f"/rfp/tickets/{ticket_id}/sections/seleccion/reopen"
+    assert client.post(url, json={"comment": "Empezamos en mayo"}, headers=team["marcos"]).status_code == 202
+    again = wait(client, team["marcos"], ticket_id, lambda t: t["sections"][0]["approval_status"] == "pending")
+    assert "Empezamos en mayo" in again["sections"][0]["review_message"]
+    assert client.post(url, json={"comment": "x"}, headers=team["marcos"]).status_code == 409
+
+
+def test_una_decision_interrumpida_se_vuelve_a_pedir(client, team, monkeypatch):
+    ticket_id = upload(client, team["marcos"], 1).json()["ticket_id"]
+    wait(client, team["marcos"], ticket_id, waiting)
+    with monkeypatch.context() as stopped:
+        stopped.setattr(service._jobs, "submit", lambda *a: None)
+        decide(client, team["javier"], ticket_id, "seleccion")
+    service.fail_interrupted()
+    ticket = client.get(f"/rfp/tickets/{ticket_id}", headers=team["marcos"]).json()
+    assert ticket["sections"][0]["approval_status"] == "pending"
+    assert decide(client, team["javier"], ticket_id, "seleccion").status_code == 202

@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/rfp-response-generation`_
+_Última actualización: 2026-12-25 · rama `feature/rfp-approval-completion`_
 
 ## Hecho
 
@@ -109,6 +109,7 @@ _Última actualización: 2026-12-25 · rama `feature/rfp-response-generation`_
 - **Harness del agente, rama `feature/agent-guardrails`.** System prompt propio de Soporte (`app/agent/prompts.py`) y capas de entrada, documentos y salida (`app/agent/harness.py`). Resumen en `GET /agent/guardrails`. Diseño y pruebas de abuso: `docs/agent/harness.md`.
 - **RFP parte 1, rama `feature/rfp-intake`.** Subir el PDF en `/rfp`, clasificar y repartir por departamento (`data/pipelines/rfp_intake`). `rfp_ticket` pasa a los estados en español del BRIEFING del Hito 9; `upgrade_rfp_tables()` actualiza las tablas que ya existan.
 - **RFP parte 2, rama `feature/rfp-response-generation`.** Un borrador por departamento con tres evaluadores y hasta 3 intentos (`drafting.py`, `evaluators.py`). Las reglas del BRIEFING §5 son código.
+- **RFP, parte 3 (aprobación y cierre):** `data/pipelines/rfp_intake/{approval,conflicts}.py`. Un hilo de LangGraph por departamento, con checkpoints en SQLite, pausado con `interrupt` hasta que firma su supervisor en `/aprobaciones`. Conflictos del BRIEFING §7 con reglas fijas. Documento final cuando firman todos. Falta probarlo con el modelo real.
 
 ## En curso / próximos pasos
 
