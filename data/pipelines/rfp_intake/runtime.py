@@ -10,7 +10,16 @@ from typing import Any, Protocol
 from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel
 
-from data.pipelines.rfp_intake.schemas import Handoff, Metadata, Section, Status
+from data.pipelines.rfp_intake.schemas import (
+    DepartmentId,
+    Draft,
+    EvaluationResult,
+    Handoff,
+    Metadata,
+    Section,
+    SectionStatus,
+    Status,
+)
 
 
 class Store(Protocol):
@@ -19,6 +28,12 @@ class Store(Protocol):
     def save_metadata(self, ticket_id: str, metadata: Metadata) -> None: ...
     def save_section(self, ticket_id: str, section: Section) -> None: ...
     def save_handoff(self, ticket_id: str, handoff: Handoff) -> None: ...
+    # Parte 2
+    def save_draft(
+        self, ticket_id: str, department_id: DepartmentId, status: SectionStatus, iteration: int,
+        draft: Draft, evaluation: EvaluationResult | None,
+    ) -> None: ...
+    def other_clients(self, ticket_id: str) -> list[str]: ...
     def log_node(self, ticket_id: str, run: dict[str, Any]) -> None: ...
 
 
@@ -35,7 +50,7 @@ def runtime(config: RunnableConfig) -> Runtime:
 
 def _plain(value: Any) -> Any:
     if isinstance(value, BaseModel):
-        return value.model_dump(mode="json")
+        return value.model_dump(mode="json", by_alias=True)
     if isinstance(value, dict):
         return {k: _plain(v) for k, v in value.items()}
     if isinstance(value, list | tuple):

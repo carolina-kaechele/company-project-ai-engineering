@@ -19,6 +19,8 @@ export interface RfpTicket {
   status_reason: string | null;
   // El análisis falló: el ticket sigue igual y se puede reintentar
   failed: boolean;
+  // Hay agentes trabajando: la pantalla vuelve a preguntar sola
+  running: boolean;
   file_name: string | null;
   client_name: string | null;
   client_hq: ClientHq | null;
@@ -32,6 +34,16 @@ export interface RfpSection {
   key_aspects: { aspect: string; evidence: string }[];
   requests: string[];
   open_questions: string[];
+  section_status: "drafting" | "evaluating" | "passed" | "needs_human_review" | null;
+  iterations: number | null;
+  draft_content: { content: string; currency: "EUR" | "USD" | null; to_confirm: string[] } | null;
+  evaluation_results: Evaluation | null;
+}
+
+export interface Evaluation {
+  readability: { pass: boolean; score: number | null };
+  relevance: { pass: boolean; missing_aspects: string[] };
+  compliance: { pass: boolean; rule_ids: string[]; violations: { rule_id: string; message: string }[] };
 }
 
 export interface RfpDetail extends RfpTicket {
@@ -63,10 +75,16 @@ export const RFP_STATUS_LABELS: Record<string, string> = {
 };
 
 export const statusText = (ticket: RfpTicket) =>
-  ticket.failed ? "Análisis fallido" : (RFP_STATUS_LABELS[ticket.status] ?? ticket.status);
+  ticket.failed ? "Ha fallado" : (RFP_STATUS_LABELS[ticket.status] ?? ticket.status);
 export const clientText = (ticket: RfpTicket) => ticket.client_name ?? ticket.file_name ?? "Sin identificar";
-// Hay agentes trabajando: la pantalla vuelve a preguntar sola
-export const isRunning = (ticket: RfpTicket) => ticket.status === "analizando" && !ticket.failed && ticket.file_name !== null;
+// Lo que hay que corregir a mano, en una lista
+export function problems(evaluation: Evaluation): string[] {
+  return [
+    ...evaluation.compliance.violations.map((v) => v.message),
+    ...evaluation.relevance.missing_aspects.map((aspect) => `Falta tratar: ${aspect}`),
+    ...(evaluation.readability.pass ? [] : ["Cuesta leerlo: frases largas o palabras difíciles"]),
+  ];
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;

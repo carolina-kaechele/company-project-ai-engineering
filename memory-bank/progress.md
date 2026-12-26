@@ -1,6 +1,6 @@
 # Progress
 
-_Última actualización: 2026-12-25 · rama `feature/rfp-intake`_
+_Última actualización: 2026-12-25 · rama `feature/rfp-response-generation`_
 
 ## Hecho
 
@@ -108,6 +108,7 @@ _Última actualización: 2026-12-25 · rama `feature/rfp-intake`_
 - **Memoria del agente, rama `feature/agent-memory`.** Propone, la persona decide y queda registrado (`app/agent/memory.py`, tablas `agent_memory` y `memory_proposal`, página `/memoria`). Una memoria por departamento. Diseño: `docs/agent/memory.md`.
 - **Harness del agente, rama `feature/agent-guardrails`.** System prompt propio de Soporte (`app/agent/prompts.py`) y capas de entrada, documentos y salida (`app/agent/harness.py`). Resumen en `GET /agent/guardrails`. Diseño y pruebas de abuso: `docs/agent/harness.md`.
 - **RFP parte 1, rama `feature/rfp-intake`.** Subir el PDF en `/rfp`, clasificar y repartir por departamento (`data/pipelines/rfp_intake`). `rfp_ticket` pasa a los estados en español del BRIEFING del Hito 9; `upgrade_rfp_tables()` actualiza las tablas que ya existan.
+- **RFP parte 2, rama `feature/rfp-response-generation`.** Un borrador por departamento con tres evaluadores y hasta 3 intentos (`drafting.py`, `evaluators.py`). Las reglas del BRIEFING §5 son código.
 
 ## En curso / próximos pasos
 

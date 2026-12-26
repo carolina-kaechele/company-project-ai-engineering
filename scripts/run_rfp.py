@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from data.pipelines.rfp_intake.drafting import get_drafting_graph  # noqa: E402
 from data.pipelines.rfp_intake.intake import get_intake_graph  # noqa: E402
 from data.pipelines.rfp_intake.runtime import Runtime  # noqa: E402
 
@@ -32,6 +33,13 @@ class PrintStore:
     def save_handoff(self, _ticket, handoff):
         print("Resumen:", handoff.summary, "\nPreguntas:", *handoff.open_questions, sep="\n- ")
 
+    def save_draft(self, _ticket, department, status, iteration, draft, evaluation):
+        if evaluation is not None:
+            print(f"\n== {department}: {status}, intento {iteration}\n{draft.content}\n{evaluation.feedback_for_generator}")
+
+    def other_clients(self, _ticket):
+        return []
+
     def log_node(self, _ticket, run):
         print(f"[{run['agent']}] {run['duration_ms']} ms{' · ' + run['error'] if run['error'] else ''}")
 
@@ -44,10 +52,10 @@ def main() -> None:
     from data.eval.offline_backend import offline
 
     with offline() if args.offline else nullcontext():
-        get_intake_graph().invoke(
-            {"ticket_id": "tkt_0000", "pdf": args.pdf.read_bytes()},
-            {"configurable": {"runtime": Runtime(store=PrintStore())}},
-        )
+        config = {"configurable": {"runtime": Runtime(store=PrintStore())}}
+        result = get_intake_graph().invoke({"ticket_id": "tkt_0000", "pdf": args.pdf.read_bytes()}, config)
+        if handoff := result.get("handoff"):
+            get_drafting_graph().invoke({"ticket_id": "tkt_0000", "handoff": handoff}, config)
 
 
 if __name__ == "__main__":

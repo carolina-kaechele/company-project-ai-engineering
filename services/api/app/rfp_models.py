@@ -101,7 +101,7 @@ class RfpTicket(SQLModel, table=True):
 
 
 class DepartmentSection(SQLModel, table=True):
-    """Lo que aporta un departamento. La Parte 1 rellena los aspectos clave."""
+    """Lo que aporta un departamento: aspectos clave (Parte 1), borrador y evaluación (Parte 2)."""
 
     __tablename__ = "department_section"
     __table_args__ = (
@@ -116,6 +116,12 @@ class DepartmentSection(SQLModel, table=True):
     key_aspects: list[dict] = _json(list)
     requests: list[str] = _json(list)
     open_questions: list[str] = _json(list)
+    # Parte 2. Vacío hasta que empieza a redactarse
+    section_status: str | None = Field(default=None, max_length=30)
+    iterations: int | None = None
+    # schemas.Draft y schemas.EvaluationResult
+    draft_content: dict | None = Field(default=None, sa_column=Column(JSON))
+    evaluation_results: dict | None = Field(default=None, sa_column=Column(JSON))
 
 
 class RfpNodeRun(SQLModel, table=True):
@@ -139,6 +145,14 @@ def upgrade_rfp_tables(engine: Engine) -> None:
     tables = inspect(engine)
     if engine.dialect.name != "postgresql" or not tables.has_table("rfp_ticket"):
         return
+    # Columnas que han ido añadiendo las partes siguientes. Todas admiten NULL
+    if tables.has_table(DepartmentSection.__tablename__):
+        existing = {column["name"] for column in tables.get_columns(DepartmentSection.__tablename__)}
+        with engine.begin() as db:
+            for column in DepartmentSection.__table__.columns:
+                if column.name not in existing:
+                    kind = column.type.compile(engine.dialect)
+                    db.execute(text(f"ALTER TABLE department_section ADD COLUMN {column.name} {kind}"))
     if "event_seq" in {column["name"] for column in tables.get_columns("rfp_ticket")}:
         return
     rename = " ".join(
@@ -197,6 +211,8 @@ class TicketSummary(BaseModel):
     status: Status
     status_reason: str | None
     failed: bool
+    # Hay agentes trabajando: el estado va a cambiar solo
+    running: bool
     file_name: str | None
     client_name: str | None
     client_hq: ClientHq | None
@@ -212,6 +228,10 @@ class SectionRead(BaseModel):
     key_aspects: list[dict]
     requests: list[str]
     open_questions: list[str]
+    section_status: str | None
+    iterations: int | None
+    draft_content: dict | None
+    evaluation_results: dict | None
 
 
 class TicketDetail(TicketSummary):

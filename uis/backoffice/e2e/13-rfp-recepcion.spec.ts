@@ -13,8 +13,7 @@ async function upload(page: Page, number: number) {
 test("RFP formal: Ventas ve qué pedir a quién", async ({ page }) => {
   await upload(page, 1);
   await expect(page.getByRole("heading", { name: "Vantex Retail Group, S.A." })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(/Análisis completo/)).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "Selección: pídeselo a Javier Almeida" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Selección: pídeselo a Javier Almeida" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Capacitación: pídeselo a Elena Vargas" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Roberto Díaz/ })).toHaveCount(0);
   if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/rfp-formal.png`, fullPage: true });
@@ -24,6 +23,13 @@ test("RFP informal: solo Soporte", async ({ page }) => {
   await upload(page, 2);
   await expect(page.getByRole("heading", { name: "Soporte: pídeselo a Roberto Díaz" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { name: /pídeselo a/ })).toHaveCount(1);
+});
+
+test("el borrador se corrige solo hasta pasar la evaluación", async ({ page }) => {
+  await upload(page, 2);
+  await expect(page.getByText("Pasa la evaluación, versión 2")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/SLA de respuesta de 24 horas/)).toBeVisible();
+  if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/borrador.png`, fullPage: true });
 });
 
 test("un proveedor que se anuncia se descarta y se dice por qué", async ({ page }) => {

@@ -119,3 +119,85 @@ class Handoff(BaseModel):
     summary: str
     sections: list[Section]
     open_questions: list[str]
+
+
+# --- Parte 2: borradores y evaluación ----------------------------------------------------
+
+
+class Currency(StrEnum):
+    EUR = "EUR"
+    USD = "USD"
+
+
+# §5: la moneda la decide la sede del cliente
+CURRENCY_BY_HQ = {ClientHq.SPAIN: Currency.EUR, ClientHq.MIAMI: Currency.USD}
+
+
+class SectionStatus(StrEnum):
+    DRAFTING = "drafting"
+    EVALUATING = "evaluating"
+    PASSED = "passed"
+    NEEDS_HUMAN_REVIEW = "needs_human_review"
+
+
+class Draft(_Output):
+    """Sección de la propuesta. Los compromisos van también como datos: así se comprueban sin
+    interpretar el texto, y se comparan entre departamentos."""
+    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6000)]
+    currency: Currency | None = None
+    # Lo que tiene que confirmar el responsable, como un precio que no está en las tarifas
+    to_confirm: list[Text] = Field(default_factory=list, max_length=8)
+    # seleccion: días hábiles desde la firma hasta cubrir los puestos
+    time_to_close_business_days: int | None = Field(default=None, ge=0, le=1000)
+    # capacitacion: día hábil desde la firma en que empieza la formación
+    training_start_business_day: int | None = Field(default=None, ge=0, le=1000)
+    # soporte
+    response_sla_hours: int | None = Field(default=None, ge=0, le=1000)
+    agents: int | None = Field(default=None, ge=0, le=10_000)
+
+
+class ReadabilityResult(BaseModel):
+    passed: bool = Field(serialization_alias="pass", validation_alias="pass")
+    score: float | None
+    details: str
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class RelevanceResult(BaseModel):
+    passed: bool = Field(serialization_alias="pass", validation_alias="pass")
+    missing_aspects: list[str]
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class Violation(BaseModel):
+    rule_id: str
+    message: str
+
+
+class ComplianceResult(BaseModel):
+    passed: bool = Field(serialization_alias="pass", validation_alias="pass")
+    # Las reglas que se han comprobado, no solo las que fallan
+    rule_ids: list[str]
+    violations: list[Violation]
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class EvaluationResult(BaseModel):
+    department_id: DepartmentId
+    readability: ReadabilityResult
+    relevance: RelevanceResult
+    compliance: ComplianceResult
+    overall_pass: bool
+    feedback_for_generator: str
+
+    def dump(self) -> dict:
+        return self.model_dump(mode="json", by_alias=True)
+
+
+class DraftedSection(BaseModel):
+    """Una sección terminada, haya pasado la evaluación o no."""
+    department_id: DepartmentId
+    status: SectionStatus
+    iterations: int
+    draft: Draft
+    evaluation: EvaluationResult

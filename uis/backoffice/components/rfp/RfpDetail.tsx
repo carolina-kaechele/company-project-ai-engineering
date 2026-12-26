@@ -9,10 +9,11 @@ import {
   HQ_LABELS,
   clientText,
   getRfpTicket,
-  isRunning,
   retryRfpTicket,
+  problems,
   statusText,
   type RfpDetail as Detail,
+  type RfpSection,
 } from "@/lib/rfp";
 
 const card = "rounded-lg border border-slate-200 bg-white p-5 shadow-sm";
@@ -34,7 +35,7 @@ export function RfpDetail({ ticketId }: { ticketId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
-  useRfpPolling(ticket !== null && isRunning(ticket), load);
+  useRfpPolling(ticket?.running ?? false, load);
 
   async function retry() {
     try {
@@ -48,14 +49,13 @@ export function RfpDetail({ ticketId }: { ticketId: string }) {
   if (!ticket) {
     return error ? <Notice tone="error">{error}</Notice> : <p role="status">Cargando…</p>;
   }
-  const running = isRunning(ticket);
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#001D4A]">{clientText(ticket)}</h1>
         <p role="status" className="mt-2 font-medium text-slate-700">
           {ticket.ticket_id} · {statusText(ticket)}
-          {running && ". Puedes salir de esta página: el análisis sigue."}
+          {ticket.running && ". Puedes salir de esta página: el trabajo sigue."}
         </p>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
@@ -121,6 +121,7 @@ export function RfpDetail({ ticketId }: { ticketId: string }) {
               </ul>
             </div>
           )}
+          <Draft section={section} />
         </section>
       ))}
 
@@ -129,6 +130,39 @@ export function RfpDetail({ ticketId }: { ticketId: string }) {
           <List title="Falta preguntarle al cliente" items={ticket.open_questions} />
         </section>
       )}
+    </div>
+  );
+}
+
+function Draft({ section }: { section: RfpSection }) {
+  const { draft_content: draft, evaluation_results: evaluation, section_status: status } = section;
+  if (!draft) return null;
+  const provisional = status === "needs_human_review";
+  return (
+    <div className="mt-5 border-t border-slate-200 pt-4">
+      <h3 className="font-semibold text-slate-800">
+        {provisional ? "Borrador provisional" : "Borrador"}
+        <span className="ml-2 text-sm font-normal text-slate-600">
+          {status === "evaluating" && "Evaluando…"}
+          {status === "passed" && `Pasa la evaluación, versión ${section.iterations}`}
+        </span>
+      </h3>
+      {provisional && evaluation && (
+        <div className="mt-2">
+          <Notice tone="warning">
+            <p className="font-semibold">
+              No ha pasado la evaluación en {section.iterations} intentos. {section.contact} tiene que revisar esto:
+            </p>
+            <ul className="mt-1 list-disc pl-5">
+              {problems(evaluation).map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          </Notice>
+        </div>
+      )}
+      <p className="mt-2 whitespace-pre-line text-slate-800">{draft.content}</p>
+      <List title="Por confirmar" items={draft.to_confirm} />
     </div>
   );
 }
