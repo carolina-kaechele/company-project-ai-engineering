@@ -8,10 +8,12 @@ _SECONDS = 600
 
 
 def _jobs() -> list[Callable[[], None]]:
+    from app.closing import service as closing
     from app.contracts import service as contracts
     from app.onboarding import service as onboarding
 
-    return [onboarding.resume_pending, onboarding.check_deadlines, contracts.check_alerts]
+    return [onboarding.resume_pending, onboarding.check_deadlines, contracts.check_alerts,
+            closing.run_due, closing.resume_distribution]
 
 
 def start_monitor() -> Event:

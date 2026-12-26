@@ -27,9 +27,9 @@ def percent_change(before: Decimal, after: Decimal) -> Decimal | None:
 def number(value: Decimal) -> str:
     """12345.6 → «12.345,60». Sin decimales si es entero."""
     text = f"{value:,.0f}" if value == value.to_integral() else f"{cents(value):,.2f}"
-    return text.translate(str.maketrans(",.", ".,"))
+    return text.translate(str.maketrans(",.-", ".,−"))
 
 
 def percent(value: Decimal, sign: bool = False) -> str:
-    text = f"{value.normalize():{'+' if sign else ''}f}".replace(".", ",").replace("-", "−")
+    text = f"{value.normalize():{'+' if sign and value else ''}f}".replace(".", ",").replace("-", "−")
     return f"{text} %"

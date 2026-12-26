@@ -30,6 +30,8 @@ export interface Me {
   role_id: string;
   department: { id: string; code: string; name: string } | null;
   capabilities: Capability[];
+  // Revisa o recibe el cierre mensual
+  reads_close?: boolean;
   profile: ProfileData | null;
 }
 

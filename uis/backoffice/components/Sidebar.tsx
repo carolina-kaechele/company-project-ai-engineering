@@ -1,5 +1,5 @@
 import { LogoutButton } from "@/components/LogoutButton";
-import { Can } from "@/components/MeProvider";
+import { Can, CanReadClose } from "@/components/MeProvider";
 import { NavLink } from "@/components/NavLink";
 import { CanReview } from "@/components/rfp/CanReview";
 import { AREAS, EMPRESA } from "@/lib/nexova";
@@ -83,6 +83,11 @@ export function Sidebar() {
             <li>
               <NavLink href="/notas">Notas internas</NavLink>
             </li>
+            <CanReadClose>
+              <li>
+                <NavLink href="/cierre">Cierre mensual</NavLink>
+              </li>
+            </CanReadClose>
             <Can capability="view_audit">
               <li>
                 <NavLink href="/auditoria">Registro de auditoría</NavLink>

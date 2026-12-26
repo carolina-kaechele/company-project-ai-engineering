@@ -71,8 +71,10 @@ const admin = spawnSync(
       // Sin ser admin: 09-permisos comprueba qué pasa al quitar al último
       "create_user(UserCreate(email='laura.mendoza@nexova.example', password='Password123'), role=Role.SUPERVISOR, department=Department.TALENT_SELECTION)",
       `import sys; sys.path.insert(0, ${JSON.stringify(repoRoot)})`,
-      "from pathlib import Path; from app import seed_contracts; from data.eval.offline_backend import offline",
-      `m = offline(); m.__enter__(); seed_contracts.run(Path(${JSON.stringify(path.join(dataDir, "contracts"))})); m.__exit__(None, None, None)`,
+      // El informe se hace aquí: así no depende de si ya ha pasado el tercer día hábil
+      "create_user(UserCreate(email='tom.reeves@nexova.example', password='Password123'), department=Department.SALES)",
+      "from pathlib import Path; from app import seed_close, seed_contracts; from app.closing import service as closing; from data.eval.offline_backend import offline",
+      `m = offline(); m.__enter__(); closing.generate(seed_close.run()); seed_contracts.run(Path(${JSON.stringify(path.join(dataDir, "contracts"))})); m.__exit__(None, None, None)`,
       `import sys; sys.path.insert(0, ${JSON.stringify(path.join(repoRoot, "scripts"))})`,
       `import local_mcp; local_mcp.register_server(${JSON.stringify(MCP_SECRET)})`,
       "create_user(UserCreate(email='e2e@example.com', password='Password123'), role=Role.ADMIN, department=Department.TECHNOLOGY)",

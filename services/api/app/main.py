@@ -18,6 +18,7 @@ from app.routers import (
     auth,
     candidates,
     chat,
+    financial_close,
     incidents,
     internal_reports,
     inventory,
@@ -76,7 +77,7 @@ app.include_router(agent.router)
 app.include_router(chat.router)
 # El resto del backoffice: un tope de escrituras por usuario
 for backoffice in (
-    supplier_contracts, onboarding, memory, users, access, internal_reports, profiles, incidents, suppliers, inventory, rfp, rfp_approvals
+    financial_close, supplier_contracts, onboarding, memory, users, access, internal_reports, profiles, incidents, suppliers, inventory, rfp, rfp_approvals
 ):
     app.include_router(backoffice.router, dependencies=[Depends(limit_writes)])
 
